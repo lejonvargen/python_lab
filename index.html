@@ -5,7 +5,7 @@
 <script>
   /* ===== Versionen definieras HÄR och bara här. =====
      Höj sista siffran vid varje ny build. Allt annat följer automatiskt. */
-  window.PYTHONLABBET_VERSION = "2.00";
+  window.PYTHONLABBET_VERSION = "2.5";
 
   /* Språkvalet görs här uppe, innan sidan ritas. Webbläsaren avgör tidigt
      om den ska erbjuda översättning, och hinner den se svensk markup
@@ -741,6 +741,21 @@
     padding: 10px; max-height: 180px; overflow: auto; margin: 8px 0 0; }
   #app-root .om-diagnos { background: none; border: 0; color: var(--chalk-dim); text-decoration: underline;
     font: inherit; font-size: 12px; cursor: pointer; padding: 4px 6px; }
+
+  /* ---- 3D: etiketter, rubrik och bildtext ovanpå bilden ---- */
+  #app-root .vp-etiketter { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #app-root .vp-etikett {
+    position: absolute; left: 0; top: 0; white-space: nowrap;
+    font-family: var(--sans); line-height: 1.25; border-radius: 3px;
+    text-shadow: 0 0 3px rgba(0, 0, 0, .6);
+  }
+  #app-root .vp-rubrik, #app-root .vp-bildtext {
+    position: absolute; left: 12px; right: 12px; pointer-events: none;
+    font-size: 14px; color: var(--chalk); text-shadow: 0 0 4px rgba(0, 0, 0, .7);
+  }
+  #app-root .vp-rubrik { top: 10px; font-weight: 600; }
+  #app-root .vp-bildtext { bottom: 10px; color: var(--chalk-dim); }
+  #app-root .vp-rubrik[hidden], #app-root .vp-bildtext[hidden] { display: none; }
 
   /* Avsluta helskärm inne i själva 3D-vyn. Knappen i flikraden syns inte i
      helskärm, och utan Esc-tangent (pekskärm, bilskärm) fanns annars ingen
@@ -2426,110 +2441,147 @@ window.PYTHONLAB_START = function (SPRAK) {
     setTimeout(function () { try { anpassaStorlek(); } catch (e) {} }, 350);
   });
 
-  /* ---- kamerastyrning med musen ---- */
+  /* <<MOTOR>> */
   /* ---- kameran ----
-     Kameran har en position i världen och en blickriktning. Att dra med
-     musen vrider blicken kring kamerans egen position, så man kan vända
-     sig om på stället. Piltangenterna flyttar positionen. */
-  var bana = {
-    pos: { x: 0, y: 5, z: 12 },   // var kameran står
-    theta: 0,                     // vridning i sidled, radianer
-    phi: Math.PI / 2,             // lutning: pi/2 är rakt fram, mindre är nedåt
-    skala: 12,                    // scenens storlek, styr steglängd
-    aktiv: false, x: 0, y: 0
+     Kameran styrs som en drönare: dra för att vända blicken (kameran står
+     kvar), rulla eller nyp för att flyga fram och tillbaka, och dra med
+     höger musknapp, Shift eller två fingrar för att flytta i sidled.
+     Mittpunkten (scene.center) är punkten kameran tittar mot, d framför den.
+     Läget beskrivs med sfäriska koordinater: avståndet d, vinkeln runt
+     (theta) och vinkeln från uppåt (phi). */
+  var kam = {
+    mitt: { x: 0, y: 0, z: 0 },
+    d: 10, theta: 0, phi: Math.PI / 2,
+    fov: Math.PI / 3,
+    rord: false,            // har människan själv flyttat kameran?
+    spin: true, zoom: true, pan: true
   };
-  var STARTBANA = { pos: { x: 0, y: 5, z: 12 }, theta: 0, phi: Math.PI / 2, skala: 12 };
+  var STARTKAM = null;
 
-  /* Enhetsvektor i den riktning kameran tittar. */
-  function blickriktning() {
-    var p = bana.phi, t = bana.theta;
-    return {
-      x: Math.sin(p) * Math.sin(t),
-      y: Math.cos(p),
-      z: Math.sin(p) * Math.cos(t)
-    };
+  function framriktning() {
+    // Från kameran mot mitten.
+    var p = kam.phi, t = kam.theta;
+    return { x: -Math.sin(p) * Math.sin(t), y: -Math.cos(p), z: -Math.sin(p) * Math.cos(t) };
   }
 
   function placeraKamera() {
     if (!tre.kamera) return;
-    bana.phi = Math.max(0.06, Math.min(Math.PI - 0.06, bana.phi));
-    var r = blickriktning();
-    tre.kamera.position.set(bana.pos.x, bana.pos.y, bana.pos.z);
-    tre.kamera.lookAt(bana.pos.x + r.x, bana.pos.y + r.y, bana.pos.z + r.z);
+    kam.phi = Math.max(0.02, Math.min(Math.PI - 0.02, kam.phi));
+    kam.d = Math.max(1e-4, kam.d);
+    var f = framriktning();
+    tre.kamera.position.set(kam.mitt.x - f.x * kam.d, kam.mitt.y - f.y * kam.d, kam.mitt.z - f.z * kam.d);
+    tre.kamera.up.set(0, 1, 0);
+    tre.kamera.lookAt(kam.mitt.x, kam.mitt.y, kam.mitt.z);
+    if (vp.ljusrigg) { vp.ljusrigg.rotation.y = kam.theta; vp.ljusrigg.position.set(kam.mitt.x, kam.mitt.y, kam.mitt.z); }
+    var fovGrader = kam.fov * 180 / Math.PI;
+    if (Math.abs(tre.kamera.fov - fovGrader) > 1e-6) { tre.kamera.fov = fovGrader; tre.kamera.updateProjectionMatrix(); }
+    var narsida = Math.max(kam.d / 2000, 1e-4);
+    if (Math.abs(tre.kamera.near - narsida) / narsida > 0.5) {
+      tre.kamera.near = narsida; tre.kamera.far = Math.max(kam.d * 4000, 100);
+      tre.kamera.updateProjectionMatrix();
+    }
   }
 
-  /* Ställer kameran på en punkt och riktar blicken mot en annan. */
-  function sikta(fran, mot) {
-    var dx = mot.x - fran.x, dy = mot.y - fran.y, dz = mot.z - fran.z;
-    var d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-    bana.pos = { x: fran.x, y: fran.y, z: fran.z };
-    bana.phi = Math.acos(Math.max(-1, Math.min(1, dy / d)));
-    bana.theta = Math.atan2(dx, dz);
-    bana.skala = d;
+  /* Sätter mitten och riktningen (från kameran mot mitten) och avståndet. */
+  function sattKamera(mitt, fram, d) {
+    if (mitt) kam.mitt = { x: mitt.x, y: mitt.y, z: mitt.z };
+    if (fram) {
+      var l = Math.sqrt(fram.x * fram.x + fram.y * fram.y + fram.z * fram.z) || 1;
+      var fx = fram.x / l, fy = fram.y / l, fz = fram.z / l;
+      kam.phi = Math.acos(Math.max(-1, Math.min(1, -fy)));
+      kam.theta = Math.atan2(-fx, -fz);
+    }
+    if (d) kam.d = d;
     placeraKamera();
   }
 
   function sparaStartlage() {
-    STARTBANA = {
-      pos: { x: bana.pos.x, y: bana.pos.y, z: bana.pos.z },
-      theta: bana.theta, phi: bana.phi, skala: bana.skala
-    };
-  }
-
-  /* ---- förflyttning ---- */
-  var tangenter = {};
-  var fart = { framat: 0, isidled: 0, upp: 0 };
-
-  var PILAR = {
-    ArrowUp:    ["framat", 1],
-    ArrowDown:  ["framat", -1],
-    ArrowLeft:  ["isidled", -1],
-    ArrowRight: ["isidled", 1],
-    PageUp:     ["upp", 1],
-    PageDown:   ["upp", -1]
-  };
-
-  function onskadFart(axel) {
-    var summa = 0;
-    Object.keys(tangenter).forEach(function (tangent) {
-      var p = PILAR[tangent];
-      if (p && p[0] === axel) summa += p[1];
-    });
-    return Math.max(-1, Math.min(1, summa));
-  }
-
-  /* Flyttar kameran som en drönare: framåt dit blicken pekar, sidled
-     vågrätt, och Page Up/Down rakt upp och ner. */
-  function flytta(framat, isidled, upp, langd) {
-    var r = blickriktning();
-    // Höger = blickriktningen korsad med världens uppåt, hållen vågrät.
-    var hx = -Math.cos(bana.theta), hz = Math.sin(bana.theta);
-    bana.pos.x += (r.x * framat + hx * isidled) * langd;
-    bana.pos.y += (r.y * framat + upp) * langd;
-    bana.pos.z += (r.z * framat + hz * isidled) * langd;
-    placeraKamera();
-  }
-
-  function uppdateraForflyttning(dt) {
-    var MJUKHET = 7;                    // högre = snabbare respons
-    var andel = Math.min(1, MJUKHET * dt);
-    var rorelse = false;
-    ["framat", "isidled", "upp"].forEach(function (axel) {
-      fart[axel] += (onskadFart(axel) - fart[axel]) * andel;
-      if (Math.abs(fart[axel]) < 0.001) fart[axel] = 0;
-      else rorelse = true;
-    });
-    if (!rorelse) return;
-    var steg = Math.max(0.35, bana.skala * 0.07) * 9 * dt;
-    flytta(fart.framat, fart.isidled, fart.upp, steg);
+    STARTKAM = { mitt: { x: kam.mitt.x, y: kam.mitt.y, z: kam.mitt.z }, d: kam.d, theta: kam.theta, phi: kam.phi };
   }
 
   function aterstallVy() {
-    bana.pos = { x: STARTBANA.pos.x, y: STARTBANA.pos.y, z: STARTBANA.pos.z };
-    bana.theta = STARTBANA.theta;
-    bana.phi = STARTBANA.phi;
-    bana.skala = STARTBANA.skala;
-    fart = { framat: 0, isidled: 0, upp: 0 };
+    if (!STARTKAM) return;
+    kam.mitt = { x: STARTKAM.mitt.x, y: STARTKAM.mitt.y, z: STARTKAM.mitt.z };
+    kam.d = STARTKAM.d; kam.theta = STARTKAM.theta; kam.phi = STARTKAM.phi;
+    rorelse = { fram: 0, sida: 0, upp: 0 };              // ingen eftersläpning
+    placeraKamera();
+  }
+
+  /* Vänder blicken kring kamerans egen position, som en drönare. */
+  function vrid(dTheta, dPhi) {
+    if (!kam.spin) return;
+    var f = framriktning();
+    var pos = { x: kam.mitt.x - f.x * kam.d, y: kam.mitt.y - f.y * kam.d, z: kam.mitt.z - f.z * kam.d };
+    kam.theta += dTheta; kam.phi += dPhi;
+    kam.phi = Math.max(0.02, Math.min(Math.PI - 0.02, kam.phi));
+    f = framriktning();
+    kam.mitt = { x: pos.x + f.x * kam.d, y: pos.y + f.y * kam.d, z: pos.z + f.z * kam.d };
+    kam.rord = true;
+    placeraKamera();
+  }
+  /* Flyger kameran (och punkten den tittar mot) längs blickriktningen. */
+  function flyg(steg) {
+    var f = framriktning();
+    kam.mitt.x += f.x * steg; kam.mitt.y += f.y * steg; kam.mitt.z += f.z * steg;
+    kam.rord = true;
+    placeraKamera();
+  }
+  function zooma(faktor) {
+    if (!kam.zoom) return;
+    kam.d *= faktor; kam.rord = true;
+    placeraKamera();
+  }
+  /* Flyttar mitten i bildens plan, dx och dy i bildpunkter. */
+  function panorera(dx, dy) {
+    if (!kam.pan || !tre.kamera) return;
+    var h = (scenruta.clientHeight || 400);
+    var enhet = 2 * kam.d * Math.tan(kam.fov / 2) / h;
+    var hoger = new window.THREE.Vector3().setFromMatrixColumn(tre.kamera.matrix, 0);
+    var upp = new window.THREE.Vector3().setFromMatrixColumn(tre.kamera.matrix, 1);
+    kam.mitt.x += (-dx * hoger.x + dy * upp.x) * enhet;
+    kam.mitt.y += (-dx * hoger.y + dy * upp.y) * enhet;
+    kam.mitt.z += (-dx * hoger.z + dy * upp.z) * enhet;
+    kam.rord = true;
+    placeraKamera();
+  }
+
+  /* ---- tangenterna ----
+     Pil upp och ner flyger framåt och bakåt dit kameran tittar, vänster
+     och höger går åt sidan (vågrätt), Page Up/Down rakt upp och ner, + och
+     − framåt och bakåt, R går tillbaka. Använder programmet själv
+     tangenterna (keysdown, bind) får programmet dem i stället. */
+  var tangenter = {};
+  var KAMERATANGENTER = {
+    ArrowUp: ["fram", 1], ArrowDown: ["fram", -1],
+    ArrowLeft: ["sida", -1], ArrowRight: ["sida", 1],
+    PageUp: ["upp", 1], PageDown: ["upp", -1],
+    "+": ["fram", 1], "-": ["fram", -1]
+  };
+  var rorelse = { fram: 0, sida: 0, upp: 0 };
+
+  function uppdateraTangentstyrning(dt) {
+    var onskad = { fram: 0, sida: 0, upp: 0 };
+    if (!vp.programTangenter) {
+      Object.keys(tangenter).forEach(function (k) {
+        var s = KAMERATANGENTER[k];
+        if (s) onskad[s[0]] += s[1];
+      });
+    }
+    var andel = Math.min(1, 7 * dt), aktiv = false;   // mjuk start och stopp
+    Object.keys(rorelse).forEach(function (axel) {
+      var mal = Math.max(-1, Math.min(1, onskad[axel]));
+      rorelse[axel] += (mal - rorelse[axel]) * andel;
+      if (Math.abs(rorelse[axel]) < 0.001) rorelse[axel] = 0; else aktiv = true;
+    });
+    if (!aktiv || !tre.kamera || !kam.pan) return;
+    var steg = Math.max(0.5, kam.d) * 0.8 * dt;        // fortare i stora scener
+    var f = framriktning();
+    var t = kam.theta;
+    var hx = Math.cos(t), hz = -Math.sin(t);           // åt höger, vågrätt
+    kam.mitt.x += (f.x * rorelse.fram + hx * rorelse.sida) * steg;
+    kam.mitt.y += (f.y * rorelse.fram + rorelse.upp) * steg;
+    kam.mitt.z += (f.z * rorelse.fram + hz * rorelse.sida) * steg;
+    kam.rord = true;
     placeraKamera();
   }
 
@@ -2542,88 +2594,118 @@ window.PYTHONLAB_START = function (SPRAK) {
     return etikett !== "INPUT" && etikett !== "TEXTAREA" && etikett !== "SELECT";
   }
 
+  /* Tangentnamn som i VPython: "left", "a", "shift" … */
+  function vpTangent(e) {
+    var namn = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down",
+      Shift: "shift", Control: "ctrl", Alt: "alt", Meta: "meta", Escape: "esc",
+      Enter: "\n", Backspace: "backspace", Delete: "delete", Tab: "\t",
+      PageUp: "pageup", PageDown: "pagedown", Home: "home", End: "end", Insert: "insert" }[e.key];
+    return namn || e.key;
+  }
+
   document.addEventListener("keydown", function (e) {
     if (!scenHarFokus()) return;
-    if (PILAR[e.key]) {
-      e.preventDefault();
-      tangenter[e.key] = true;
+    var namn = vpTangent(e);
+    vp.nere[namn] = true;
+    if (vp.programTangenter) {
+      if (vp.lyssnar.keydown) { e.preventDefault(); vpSkicka("keydown", null, namn, e); }
+      else if (/^(left|right|up|down| |pageup|pagedown)$/.test(namn)) e.preventDefault();
       return;
     }
+    if (KAMERATANGENTER[e.key]) { e.preventDefault(); tangenter[e.key] = true; return; }
     if (e.key === "r" || e.key === "R") { e.preventDefault(); aterstallVy(); }
   });
-
-  document.addEventListener("keyup", function (e) { delete tangenter[e.key]; });
-  window.addEventListener("blur", function () { tangenter = {}; });
+  document.addEventListener("keyup", function (e) {
+    delete tangenter[e.key];
+    var namn = vpTangent(e);
+    delete vp.nere[namn];
+    if (namn.length === 1) { delete vp.nere[namn.toLowerCase()]; delete vp.nere[namn.toUpperCase()]; }
+    if (vp.programTangenter && vp.lyssnar.keyup && scenHarFokus()) vpSkicka("keyup", null, namn, e);
+  });
+  window.addEventListener("blur", function () { tangenter = {}; vp.nere = {}; });
 
   /* ---- mus och beröring ----
-     Ett finger (eller musen) vrider blicken. Två fingrar som nyper
-     flyttar kameran fram och tillbaka, som hjulet gör på datorn. */
+     Ett finger eller vänster musknapp vrider. Höger knapp, Shift eller två
+     fingrar flyttar mitten. Hjulet och nypning zoomar. Ett kort tryck utan
+     rörelse är ett klick, som går till programmet (scene.bind, waitfor). */
   function kopplaMus(duk) {
     duk.style.cursor = "grab";
-    var pekare = {};                  // aktiva fingrar: id -> {x, y}
-    var nypAvstand = 0;
+    var pekare = {};
+    var nyp = { avstand: 0, mitt: null };
+    var dra = { aktiv: false, x: 0, y: 0, pan: false };
+    var ned = null;
 
-    function antal() { return Object.keys(pekare).length; }
-    function avstand() {
-      var p = Object.keys(pekare).map(function (k) { return pekare[k]; });
-      return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
-    }
+    function lista() { return Object.keys(pekare).map(function (k) { return pekare[k]; }); }
+    function avstand() { var p = lista(); return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+    function mittpunkt() { var p = lista(); return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; }
 
+    duk.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     duk.addEventListener("pointerdown", function (e) {
       pekare[e.pointerId] = { x: e.clientX, y: e.clientY };
-      duk.setPointerCapture(e.pointerId);
-      if (antal() === 2) { nypAvstand = avstand(); bana.aktiv = false; return; }
-      bana.aktiv = true; bana.x = e.clientX; bana.y = e.clientY;
+      try { duk.setPointerCapture(e.pointerId); } catch (x) { /* */ }
+      if (Object.keys(pekare).length === 2) {
+        nyp.avstand = avstand(); nyp.mitt = mittpunkt(); dra.aktiv = false; ned = null; return;
+      }
+      ned = { x: e.clientX, y: e.clientY, t: performance.now() };
+      dra = { aktiv: true, x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey };
       duk.style.cursor = "grabbing";
+      vpSkicka("mousedown", e, null, e);
     });
     duk.addEventListener("pointermove", function (e) {
+      vp.musXY = { x: e.clientX, y: e.clientY };
+      if (vp.lyssnar.mousemove) vpSkicka("mousemove", e, null, e);
       if (!pekare[e.pointerId]) return;
       pekare[e.pointerId] = { x: e.clientX, y: e.clientY };
-      if (antal() >= 2) {
-        var nu = avstand();
-        var skillnad = nu - nypAvstand;       // isär = framåt
-        nypAvstand = nu;
-        if (skillnad) flytta(skillnad > 0 ? 1 : -1, 0, 0,
-                             Math.abs(skillnad) * Math.max(0.02, bana.skala * 0.006));
+      if (Object.keys(pekare).length >= 2) {
+        var nu = avstand(), m = mittpunkt();
+        if (nyp.avstand > 0 && nu > 0 && kam.zoom) flyg((nu - nyp.avstand) * Math.max(0.02, kam.d * 0.006));
+        if (nyp.mitt) panorera(m.x - nyp.mitt.x, m.y - nyp.mitt.y);
+        nyp.avstand = nu; nyp.mitt = m;
         return;
       }
-      if (!bana.aktiv) return;
-      // Vrider blicken kring kamerans egen position.
-      bana.theta -= (e.clientX - bana.x) * 0.005;
-      bana.phi += (e.clientY - bana.y) * 0.005;
-      bana.x = e.clientX; bana.y = e.clientY;
-      placeraKamera();
+      if (!dra.aktiv) return;
+      var dx = e.clientX - dra.x, dy = e.clientY - dra.y;
+      dra.x = e.clientX; dra.y = e.clientY;
+      if (ned && Math.hypot(e.clientX - ned.x, e.clientY - ned.y) > 5) ned = null;
+      if (dra.pan) panorera(dx, dy);
+      else vrid(-dx * 0.005, -dy * 0.005);        // som i 1.98: dra åt höger = titta åt höger, nedåt = titta nedåt
     });
     ["pointerup", "pointercancel"].forEach(function (h) {
       duk.addEventListener(h, function (e) {
+        var varKlick = h === "pointerup" && ned && performance.now() - ned.t < 600 &&
+          Math.hypot(e.clientX - ned.x, e.clientY - ned.y) <= 5;
         delete pekare[e.pointerId];
         duk.style.cursor = "grab";
-        // Lyfts ett av två fingrar fortsätter det andra vrida — utan hopp.
-        var kvar = Object.keys(pekare);
-        if (kvar.length === 1) {
-          bana.aktiv = true; bana.x = pekare[kvar[0]].x; bana.y = pekare[kvar[0]].y;
-        } else if (!kvar.length) {
-          bana.aktiv = false;
+        var kvar = lista();
+        if (kvar.length === 1) { dra = { aktiv: true, x: kvar[0].x, y: kvar[0].y, pan: false }; }
+        else if (!kvar.length) dra.aktiv = false;
+        if (h === "pointerup") {
+          vpSkicka("mouseup", e, null, e);
+          if (varKlick) vpSkicka("click", e, null, e);
         }
+        ned = null;
       });
     });
-    // Hjulet flyttar kameran fram och tillbaka längs blickriktningen.
     duk.addEventListener("wheel", function (e) {
       e.preventDefault();
-      var steg = Math.max(0.3, bana.skala * 0.06) * (e.deltaY > 0 ? -1 : 1);
-      flytta(steg > 0 ? 1 : -1, 0, 0, Math.abs(steg));
+      if (kam.zoom) flyg(-Math.max(-60, Math.min(60, e.deltaY)) / 60 * Math.max(0.3, kam.d * 0.08));
     }, { passive: false });
   }
 
-  /* Styrknapparna på pekskärm: håll inne = samma som att hålla en
-     piltangent, så rörelsen blir lika mjuk. */
+  /* Styrknapparna på pekskärm: håll inne = samma som att hålla tangenten. */
   var scenstyr = document.getElementById("scenstyr");
   Array.prototype.forEach.call(scenstyr.querySelectorAll("[data-tangent]"), function (b) {
     var tangent = b.getAttribute("data-tangent");
-    function slapp() { delete tangenter[tangent]; b.classList.remove("tryckt"); }
+    var vpNamn = vpTangent({ key: tangent });
+    function slapp() {
+      delete tangenter[tangent]; delete vp.nere[vpNamn]; b.classList.remove("tryckt");
+    }
     b.addEventListener("pointerdown", function (e) {
       e.preventDefault();
       tangenter[tangent] = true;
+      // Ett program som läser tangenter (keysdown) får knapparna som piltangenter.
+      vp.nere[vpNamn] = true;
+      if (vp.programTangenter && vp.lyssnar.keydown) vpSkicka("keydown", null, vpNamn, null);
       b.classList.add("tryckt");
       try { b.setPointerCapture(e.pointerId); } catch (x) { /* */ }
     });
@@ -2637,7 +2719,8 @@ window.PYTHONLAB_START = function (SPRAK) {
 
   /* Läsbar kameraposition, för felsökning och tester. */
   window._pythoKamera = function () {
-    return { x: bana.pos.x, y: bana.pos.y, z: bana.pos.z, theta: bana.theta, phi: bana.phi };
+    var p = tre.kamera ? tre.kamera.position : { x: 0, y: 0, z: 0 };
+    return { x: p.x, y: p.y, z: p.z, mitt: kam.mitt, d: kam.d, theta: kam.theta, phi: kam.phi };
   };
 
   function helskarm() {
@@ -2661,22 +2744,14 @@ window.PYTHONLAB_START = function (SPRAK) {
     var dt = Math.min(0.05, (nu - (tre.forra || nu)) / 1000);
     tre.forra = nu;
     tre.tid += dt;
-    uppdateraForflyttning(dt);
-    for (var i = 0; i < tre.objekt.length; i++) {
-      var o = tre.objekt[i];
-      o.mesh.rotation.x += o.snurrx;
-      o.mesh.rotation.y += o.snurry;
-      o.mesh.rotation.z += o.snurrz;
-      if (o.uppdatera) {
-        try { o.uppdatera(dt); }
-        catch (e) { o.uppdatera = null; }
-      }
-    }
+    uppdateraTangentstyrning(dt);
+    vpVarjeBildruta(dt);
     if (tre.callback) {
-      try { tre.callback(tre.tid); }
-      catch (e) { tre.callback = null; visaFel("Fel i varje_bildruta: " + ((e && e.message) || e)); }
+      try { tre.callback(tre.tid, dt); }
+      catch (e) { tre.callback = null; visaFel("every_frame: " + ((e && e.message) || e)); }
     }
     tre.renderare.render(tre.scen, tre.kamera);
+    vpEtiketter();
   }
 
   function startaScen() {
@@ -2684,16 +2759,15 @@ window.PYTHONLAB_START = function (SPRAK) {
     stoppaScen();
     var platshallare = scenruta.querySelector("p");
     if (platshallare) scenruta.removeChild(platshallare);
+    vpRensa();
     tre.scen = new T.Scene();
-    tre.kamera = new T.PerspectiveCamera(60, 16 / 9, 0.05, 20000);
-    tre.kamera.position.set(0, 2.5, 7);
-    tre.kamera.lookAt(0, 0, 0);
+    tre.scen.background = new T.Color(0x0b1424);
+    tre.kamera = new T.PerspectiveCamera(60, 16 / 9, 0.01, 40000);
     // En yta som webbläsaren tagit tillbaka går inte att rita på — ny.
     if (tre.renderare && ytanForlorad(tre.renderare)) slappRenderare();
     if (!tre.renderare) {
       tre.renderare = skapaRenderare();
       if (tre.renderare) {
-        // Ett tidigare "ingen WebGL"-besked ska bort när det väl fungerar.
         Array.prototype.forEach.call(scenruta.querySelectorAll("p.tomt"),
           function (el) { el.parentNode.removeChild(el); });
         scenruta.appendChild(tre.renderare.domElement);
@@ -2701,16 +2775,13 @@ window.PYTHONLAB_START = function (SPRAK) {
       }
     }
     scenstyr.hidden = !tre.renderare;
-    var riktat = new T.DirectionalLight(0xffffff, 1.1);
-    riktat.position.set(4, 6, 5);
-    tre.scen.add(riktat);
-    tre.scen.add(new T.AmbientLight(0x8fb4ff, 0.6));
-    tre.objekt = [];
+    byggStandardljus();
     tre.tid = 0;
     tre.forra = 0;
-    fart = { framat: 0, isidled: 0, upp: 0 };
-    tre.blick = { x: 0, y: 0, z: 0 };            // senast angivna blickpunkt
-    sikta({ x: 0, y: 5.5, z: 11 }, tre.blick);
+    tangenter = {};
+    kam.mitt = { x: 0, y: 0, z: 0 }; kam.d = 10 / Math.tan(Math.PI / 6); kam.theta = 0; kam.phi = Math.PI / 2;
+    kam.fov = Math.PI / 3; kam.rord = false; kam.spin = kam.zoom = kam.pan = true;
+    placeraKamera();
     sparaStartlage();
 
     // Utan WebGL byggs scenen ändå. Objekten skapas, programmet kör
@@ -2724,6 +2795,37 @@ window.PYTHONLAB_START = function (SPRAK) {
     ritaBildruta();
   }
 
+  /* ---- ljuset ----
+     Standardljuset sitter fast i kameran: ett huvudljus snett ovanifrån
+     från betraktarens vänstra sida och ett svagt fyllnadsljus från höger.
+     Ytor som vetter mot en får ljus och sidor som vänder sig bort blir
+     mörkare, varifrån man än tittar. Ett svalt grundljus lyfter skuggorna
+     och en himmel ovanifrån gör topparna ljusare än undersidorna.
+     Programmet kan byta ut alltihop med distant_light, local_light och
+     scene.ambient, som i VPython. */
+  function byggStandardljus() {
+    var T = window.THREE;
+    vp.grundljus = new T.AmbientLight(0x8fa8d8, 0.45);
+    tre.scen.add(vp.grundljus);
+    var himmel = new T.HemisphereLight(0xe6edff, 0x262f40, 0.12);
+    // Riggen vrids med kameran runt y-axeln men lutar inte med den, så
+    // huvudljuset kommer alltid snett från betraktarens vänstra sida och
+    // ungefär 50 grader upp — som en sol bakom vänster axel.
+    var rigg = new T.Object3D();
+    var huvud = new T.DirectionalLight(0xffffff, 0.88);
+    huvud.position.set(-0.5, 0.75, 0.45);
+    var fyll = new T.DirectionalLight(0xc8d6ff, 0.2);
+    fyll.position.set(0.8, 0.2, 0.3);
+    [huvud, fyll].forEach(function (l) {
+      l.target = rigg;
+      rigg.add(l);
+    });
+    tre.scen.add(rigg);
+    tre.scen.add(himmel);
+    vp.ljusrigg = rigg;
+    vp.standardljus = [himmel, rigg];
+  }
+
   function webglForklaring() {
     return tre.webglOrsak
       ? "\n\n" + (SPRAK.msg.webgl_orsak || "") + tre.webglOrsak : "";
@@ -2731,639 +2833,903 @@ window.PYTHONLAB_START = function (SPRAK) {
 
   function visaUtanWebGL() {
     scenstyr.hidden = true;
-    scenruta.textContent = "";
+    Array.prototype.forEach.call(scenruta.querySelectorAll("canvas"), function (el) { el.remove(); });
     var text = document.createElement("p");
     text.className = "tomt";
     text.textContent = SPRAK.msg.ingen_webgl + webglForklaring();
     scenruta.appendChild(text);
   }
 
-  function skapaForm(geometri, x, y, z, farg) {
-    var T = window.THREE;
-    var material = new T.MeshStandardMaterial({ color: new T.Color(farg || "#ffc94a"), roughness: 0.45, metalness: 0.1 });
-    var mesh = new T.Mesh(geometri, material);
-    mesh.position.set(x || 0, y || 0, z || 0);
-    tre.scen.add(mesh);
-    var handtag = {
-      mesh: mesh, snurrx: 0, snurry: 0, snurrz: 0,
-      move: function (a, b, c) { mesh.position.set(a, b, c); },
-      rotate: function (a, b, c) { mesh.rotation.set(a, b, c); },
-      spin: function (a, b, c) { handtag.snurrx = a || 0; handtag.snurry = b || 0; handtag.snurrz = c || 0; },
-      scale: function (s) { mesh.scale.set(s, s, s); },
-      color: function (f) { material.color.set(f); },
-      height: function () { return mesh.position.y; }
-    };
-    tre.objekt.push(handtag);
-    return handtag;
-  }
-
-  /* ---- byggstenar för sammansatta modeller ---- */
-  function mtl(farg, ruff) {
-    var T = window.THREE;
-    return new T.MeshStandardMaterial({ color: new T.Color(farg), roughness: ruff === undefined ? 0.6 : ruff, metalness: 0.08 });
-  }
-  function del(foralder, geometri, farg, x, y, z, primar) {
-    var m = new window.THREE.Mesh(geometri, mtl(farg));
-    m.position.set(x || 0, y || 0, z || 0);
-    if (primar) m.userData.primar = true;
-    foralder.add(m);
-    return m;
-  }
-  function G() { return new window.THREE.Group(); }
-  function box(b, h, d) { return new window.THREE.BoxGeometry(b, h, d); }
-  function klotG(r) { return new window.THREE.SphereGeometry(r, 20, 12); }
-  function cylG(r, h, sidor) { return new window.THREE.CylinderGeometry(r, r, h, sidor || 16); }
-  function konG(r, h, sidor) { return new window.THREE.ConeGeometry(r, h, sidor || 16); }
-
-  function hjul(foralder, x, y, z, radie) {
-    var pivot = G();
-    pivot.position.set(x, y, z);
-    pivot.rotation.x = Math.PI / 2;
-    var m = new window.THREE.Mesh(cylG(radie, radie * 0.55, 16), mtl("#22303f", 0.9));
-    pivot.add(m);
-    foralder.add(pivot);
-    return m;
-  }
-
-  function framat(h, dt) {
-    if (!h.fart) return;
-    var g = h.mesh;
-    g.position.x += Math.cos(g.rotation.y) * h.fart * dt;
-    g.position.z += -Math.sin(g.rotation.y) * h.fart * dt;
-  }
-
-  function gruppHandtag(grupp, x, y, z, storlek, extra) {
-    grupp.position.set(x || 0, y || 0, z || 0);
-    if (storlek && storlek !== 1) grupp.scale.set(storlek, storlek, storlek);
-    tre.scen.add(grupp);
-    var h = {
-      mesh: grupp, snurrx: 0, snurry: 0, snurrz: 0, fart: 0, tid: 0,
-      move: function (a, b, c) { grupp.position.set(a, b, c); },
-      rotate: function (a, b, c) { grupp.rotation.set(a || 0, b || 0, c || 0); },
-      spin: function (a, b, c) { h.snurrx = a || 0; h.snurry = b || 0; h.snurrz = c || 0; },
-      scale: function (s) { grupp.scale.set(s, s, s); },
-      color: function (f) {
-        grupp.traverse(function (o) { if (o.isMesh && o.userData.primar) o.material.color.set(f); });
-      }
-    };
-    if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
-    tre.objekt.push(h);
-    return h;
-  }
-
-  /* ---- fordon ---- */
-  function byggBil(x, y, z, farg, storlek) {
-    var g = G();
-    del(g, box(2.4, 0.5, 1.2), farg, 0, 0.45, 0, true);
-    del(g, box(1.2, 0.5, 1.05), farg, -0.15, 0.93, 0, true);
-    del(g, box(1.1, 0.32, 1.08), "#8fb4ff", -0.15, 0.95, 0);
-    del(g, box(0.14, 0.16, 0.9), "#ffe9a8", 1.2, 0.5, 0);
-    var hjulen = [
-      hjul(g, 0.8, 0.28, 0.62, 0.28), hjul(g, 0.8, 0.28, -0.62, 0.28),
-      hjul(g, -0.8, 0.28, 0.62, 0.28), hjul(g, -0.8, 0.28, -0.62, 0.28)
-    ];
-    return gruppHandtag(g, x, y, z, storlek, {
-      hjulen: hjulen,
-      drive: function (fart) { this.fart = fart || 0; },
-      uppdatera: function (dt) {
-        for (var i = 0; i < hjulen.length; i++) hjulen[i].rotation.y += this.fart * dt * 3.6;
-        framat(this, dt);
-      }
-    });
-  }
-
-  function byggLastbil(x, y, z, farg, storlek) {
-    var g = G();
-    del(g, box(1.5, 1.0, 1.5), farg, 1.5, 0.95, 0, true);
-    del(g, box(1.3, 0.4, 1.4), "#8fb4ff", 1.55, 1.3, 0);
-    del(g, box(3.2, 1.4, 1.6), "#dfe8fa", -0.7, 1.15, 0);
-    del(g, box(4.8, 0.25, 1.7), "#22303f", 0.3, 0.42, 0);
-    var hjulen = [
-      hjul(g, 1.6, 0.34, 0.85, 0.34), hjul(g, 1.6, 0.34, -0.85, 0.34),
-      hjul(g, -0.6, 0.34, 0.85, 0.34), hjul(g, -0.6, 0.34, -0.85, 0.34),
-      hjul(g, -1.6, 0.34, 0.85, 0.34), hjul(g, -1.6, 0.34, -0.85, 0.34)
-    ];
-    return gruppHandtag(g, x, y, z, storlek, {
-      drive: function (fart) { this.fart = fart || 0; },
-      uppdatera: function (dt) {
-        for (var i = 0; i < hjulen.length; i++) hjulen[i].rotation.y += this.fart * dt * 3.0;
-        framat(this, dt);
-      }
-    });
-  }
-
-  function byggFlygplan(x, y, z, farg, storlek) {
-    var g = G();
-    var kropp = del(g, cylG(0.32, 2.6, 16), farg, 0, 0, 0, true);
-    kropp.rotation.z = Math.PI / 2;
-    var nos = del(g, konG(0.32, 0.7, 16), farg, 1.6, 0, 0, true);
-    nos.rotation.z = -Math.PI / 2;
-    del(g, box(0.8, 0.08, 3.4), farg, -0.1, 0.05, 0, true);
-    del(g, box(0.5, 0.07, 1.3), farg, -1.25, 0.1, 0, true);
-    del(g, box(0.5, 0.7, 0.07), farg, -1.3, 0.4, 0, true);
-    del(g, box(0.7, 0.28, 0.5), "#8fb4ff", 0.75, 0.22, 0);
-    var propeller = G();
-    propeller.position.set(2.0, 0, 0);
-    del(propeller, box(0.06, 1.5, 0.12), "#22303f", 0, 0, 0);
-    del(propeller, box(0.06, 0.12, 1.5), "#22303f", 0, 0, 0);
-    g.add(propeller);
-    return gruppHandtag(g, x, y, z, storlek, {
-      fly: function (fart) { this.fart = fart || 0; },
-      uppdatera: function (dt) {
-        propeller.rotation.x += (2 + this.fart) * dt * 12;
-        framat(this, dt);
-      }
-    });
-  }
-
-  function byggRaket(x, y, z, farg, storlek) {
-    var g = G();
-    del(g, cylG(0.5, 3.0, 20), farg, 0, 1.5, 0, true);
-    del(g, konG(0.5, 1.1, 20), farg, 0, 3.55, 0, true);
-    del(g, cylG(0.52, 0.25, 20), "#8fb4ff", 0, 2.5, 0);
-    for (var i = 0; i < 4; i++) {
-      var v = i * Math.PI / 2;
-      var fena = del(g, box(0.1, 0.9, 0.7), "#ff7d6b", Math.cos(v) * 0.45, 0.45, Math.sin(v) * 0.45);
-      fena.rotation.y = -v;
-    }
-    var laga = del(g, konG(0.42, 1.2, 16), "#ffc94a", 0, -0.6, 0);
-    laga.rotation.x = Math.PI;
-    return gruppHandtag(g, x, y, z, storlek, {
-      ignite: function (fart) { this.fart = fart || 0; },
-      uppdatera: function (dt) {
-        this.tid += dt;
-        var puls = 0.75 + Math.sin(this.tid * 22) * 0.25;
-        laga.scale.set(puls, 0.6 + puls * 0.8, puls);
-        laga.visible = this.fart !== 0;
-        if (this.fart) this.mesh.position.y += this.fart * dt;
-      }
-    });
-  }
-
-  /* ---- djur ---- */
-  function byggHund(x, y, z, farg, storlek) {
-    var g = G();
-    del(g, box(1.3, 0.6, 0.6), farg, 0, 0.85, 0, true);
-    del(g, box(0.55, 0.5, 0.5), farg, 0.85, 1.05, 0, true);
-    del(g, box(0.3, 0.22, 0.3), "#22303f", 1.2, 0.95, 0);
-    del(g, konG(0.16, 0.3, 4), farg, 0.75, 1.4, 0.18, true);
-    del(g, konG(0.16, 0.3, 4), farg, 0.75, 1.4, -0.18, true);
-    var svans = del(g, cylG(0.07, 0.6, 8), farg, -0.7, 1.05, 0, true);
-    svans.rotation.z = -0.7;
-    var ben = [];
-    var platser = [[0.45, 0.25], [0.45, -0.25], [-0.45, 0.25], [-0.45, -0.25]];
-    for (var i = 0; i < 4; i++) {
-      var p = G();
-      p.position.set(platser[i][0], 0.55, platser[i][1]);
-      del(p, cylG(0.1, 0.55, 8), farg, 0, -0.28, 0, true);
-      g.add(p);
-      ben.push(p);
-    }
-    return gruppHandtag(g, x, y, z, storlek, {
-      walk: function (fart) { this.fart = fart || 0; },
-      uppdatera: function (dt) {
-        this.tid += dt;
-        var takt = this.fart ? this.tid * 7 : 0;
-        for (var i = 0; i < ben.length; i++) ben[i].rotation.z = Math.sin(takt + i * Math.PI / 2) * 0.5;
-        svans.rotation.x = Math.sin(this.tid * 6) * 0.6;
-        framat(this, dt);
-      }
-    });
-  }
-
-  function byggFagel(x, y, z, farg, storlek) {
-    var g = G();
-    var kropp = del(g, klotG(0.4), farg, 0, 0, 0, true);
-    kropp.scale.set(1.5, 0.9, 0.9);
-    del(g, klotG(0.24), farg, 0.6, 0.18, 0, true);
-    del(g, konG(0.1, 0.35, 8), "#ffc94a", 0.88, 0.15, 0).rotation.z = -Math.PI / 2;
-    var stjart = del(g, konG(0.22, 0.6, 6), farg, -0.7, 0.05, 0, true);
-    stjart.rotation.z = Math.PI / 2;
-    var vingar = [];
-    for (var s = 0; s < 2; s++) {
-      var p = G();
-      p.position.set(0, 0.15, s === 0 ? 0.25 : -0.25);
-      var v = del(p, box(0.7, 0.06, 1.1), farg, 0, 0, s === 0 ? 0.55 : -0.55, true);
-      g.add(p);
-      vingar.push(p);
-    }
-    return gruppHandtag(g, x, y, z, storlek, {
-      flap: function (fart) { this.fart = fart || 0; },
-      uppdatera: function (dt) {
-        this.tid += dt;
-        var slag = Math.sin(this.tid * (4 + this.fart * 2)) * 0.6;
-        vingar[0].rotation.x = -slag;
-        vingar[1].rotation.x = slag;
-        framat(this, dt);
-      }
-    });
-  }
-
-  function byggFisk(x, y, z, farg, storlek) {
-    var g = G();
-    var kropp = del(g, klotG(0.45), farg, 0, 0, 0, true);
-    kropp.scale.set(1.6, 1.0, 0.6);
-    del(g, konG(0.06, 0.2, 8), "#0e1c33", 0.6, 0.12, 0.18);
-    var ryggfena = del(g, konG(0.25, 0.45, 4), farg, -0.05, 0.45, 0, true);
-    var stjart = G();
-    stjart.position.set(-0.7, 0, 0);
-    var blad = del(stjart, konG(0.35, 0.6, 4), farg, -0.25, 0, 0, true);
-    blad.rotation.z = Math.PI / 2;
-    blad.scale.set(1, 1, 0.35);
-    g.add(stjart);
-    return gruppHandtag(g, x, y, z, storlek, {
-      swim: function (fart) { this.fart = fart || 0; },
-      uppdatera: function (dt) {
-        this.tid += dt;
-        stjart.rotation.y = Math.sin(this.tid * (5 + this.fart * 2)) * 0.7;
-        framat(this, dt);
-      }
-    });
-  }
-
-  /* ---- byggnader och natur ---- */
-  function byggHus(x, y, z, farg, storlek) {
-    var g = G();
-    del(g, box(3, 2, 2.6), farg, 0, 1, 0, true);
-    var tak = del(g, konG(2.3, 1.3, 4), "#ff7d6b", 0, 2.65, 0);
-    tak.rotation.y = Math.PI / 4;
-    del(g, box(0.5, 0.7, 0.5), "#8a6a4a", 1.0, 2.9, -0.7);
-    del(g, box(0.06, 0.9, 0.6), "#8a6a4a", 1.52, 0.45, 0.6);
-    del(g, box(0.06, 0.6, 0.6), "#ffe9a8", 1.52, 1.3, -0.6);
-    del(g, box(0.6, 0.6, 0.06), "#ffe9a8", -0.6, 1.3, 1.32);
-    del(g, box(0.6, 0.6, 0.06), "#ffe9a8", 0.6, 1.3, 1.32);
-    return gruppHandtag(g, x, y, z, storlek, {});
-  }
-
-  function byggSkyskrapa(x, y, z, farg, storlek) {
-    var g = G();
-    var hojd = 10;
-    del(g, box(2.4, hojd, 2.4), farg, 0, hojd / 2, 0, true);
-    del(g, box(2.0, 0.6, 2.0), farg, 0, hojd + 0.3, 0, true);
-    del(g, cylG(0.07, 2.2, 8), "#8fb4ff", 0, hojd + 1.6, 0);
-    for (var v = 1; v < hojd - 0.5; v += 1.3) {
-      del(g, box(2.44, 0.5, 2.0), "#8fb4ff", 0, v, 0);
-      del(g, box(2.0, 0.5, 2.44), "#8fb4ff", 0, v, 0);
-    }
-    return gruppHandtag(g, x, y, z, storlek, {});
-  }
-
-  function byggTorn(x, y, z, farg, storlek) {
-    var g = G();
-    del(g, cylG(1.1, 5, 16), farg, 0, 2.5, 0, true);
-    del(g, cylG(1.3, 0.5, 16), farg, 0, 5.1, 0, true);
-    del(g, konG(1.4, 1.6, 16), "#ff7d6b", 0, 6.15, 0);
-    for (var i = 0; i < 4; i++) {
-      var vinkel = i * Math.PI / 2 + 0.4;
-      del(g, box(0.5, 0.7, 0.06), "#ffe9a8", Math.cos(vinkel) * 1.06, 3.4, Math.sin(vinkel) * 1.06)
-        .rotation.y = -vinkel;
-    }
-    return gruppHandtag(g, x, y, z, storlek, {});
-  }
-
-  function byggTrad(x, y, z, farg, storlek) {
-    var g = G();
-    del(g, cylG(0.22, 1.8, 10), "#8a6a4a", 0, 0.9, 0);
-    del(g, konG(1.1, 1.8, 12), farg, 0, 2.3, 0, true);
-    del(g, konG(0.85, 1.5, 12), farg, 0, 3.1, 0, true);
-    del(g, konG(0.55, 1.2, 12), farg, 0, 3.8, 0, true);
-    return gruppHandtag(g, x, y, z, storlek, {});
-  }
-
-  function byggMark(storlek, farg) {
-    var g = G();
-    del(g, box(storlek || 30, 0.3, storlek || 30), farg || "#1b3255", 0, -0.15, 0, true);
-    return gruppHandtag(g, 0, 0, 0, 1, {});
-  }
-
-  /* ---- objekt för datavisualisering ---- */
-  function byggStapel(x, z, hojd, farg, bredd) {
-    var T = window.THREE;
-    var b = bredd || 0.4;
-    var geo = new T.BoxGeometry(b, 1, b);
-    geo.translate(0, 0.5, 0);               // växer uppåt från marken
-    var material = new T.MeshStandardMaterial({ color: new T.Color(farg || "#ffc94a"), roughness: 0.5 });
-    var mesh = new T.Mesh(geo, material);
-    mesh.position.set(x || 0, 0, z || 0);
-    mesh.scale.y = Math.max(0.001, hojd || 1);
-    tre.scen.add(mesh);
-    var h = {
-      mesh: mesh, snurrx: 0, snurry: 0, snurrz: 0,
-      move: function (a, b2, c) { mesh.position.set(a, b2, c); },
-      rotate: function (a, b2, c) { mesh.rotation.set(a || 0, b2 || 0, c || 0); },
-      spin: function (a, b2, c) { h.snurrx = a || 0; h.snurry = b2 || 0; h.snurrz = c || 0; },
-      scale: function (s) { mesh.scale.set(s, mesh.scale.y, s); },
-      color: function (f) { material.color.set(f); },
-      set_height: function (v) { mesh.scale.y = Math.max(0.001, v); }
-    };
-    tre.objekt.push(h);
-    return h;
-  }
-
-  function byggPanel(x, y, z, bredd, hojd, dataurl, farg) {
-    var T = window.THREE;
-    var b = bredd || 4, hj = hojd || 2.5;
-    var grupp = G();
-
-    if (dataurl) {
-      // Vit ram som gör skylten läsbar mot vilken bakgrund som helst.
-      var ram = new T.Mesh(new T.PlaneGeometry(b * 1.045, hj * 1.07),
-        new T.MeshBasicMaterial({ color: new T.Color("#ffffff"), side: T.DoubleSide }));
-      ram.position.z = -0.02;
-      grupp.add(ram);
-      var skugga = new T.Mesh(new T.PlaneGeometry(b * 1.12, hj * 1.16),
-        new T.MeshBasicMaterial({
-          color: new T.Color("#0a1526"), side: T.DoubleSide,
-          transparent: true, opacity: 0.55
-        }));
-      skugga.position.z = -0.05;
-      grupp.add(skugga);
-    }
-
-    var material = new T.MeshBasicMaterial({
-      color: new T.Color(dataurl ? "#ffffff" : (farg || "#dfe8fa")),
-      side: T.DoubleSide, transparent: true
-    });
-    var mesh = new T.Mesh(new T.PlaneGeometry(b, hj), material);
-    grupp.add(mesh);
-    grupp.position.set(x || 0, y || 2, z || 0);
-    tre.scen.add(grupp);
-
-    function sattBild(url) {
-      new T.TextureLoader().load(url, function (textur) {
-        if ("colorSpace" in textur && T.SRGBColorSpace) textur.colorSpace = T.SRGBColorSpace;
-        else if (T.sRGBEncoding) textur.encoding = T.sRGBEncoding;
-        material.map = textur;
-        material.color.set("#ffffff");
-        material.needsUpdate = true;
-      });
-    }
-    if (dataurl) sattBild(dataurl);
-
-    var h = {
-      mesh: grupp, snurrx: 0, snurry: 0, snurrz: 0,
-      move: function (a, b2, c) { grupp.position.set(a, b2, c); },
-      rotate: function (a, b2, c) { grupp.rotation.set(a || 0, b2 || 0, c || 0); },
-      spin: function (a, b2, c) { h.snurrx = a || 0; h.snurry = b2 || 0; h.snurrz = c || 0; },
-      scale: function (s) { grupp.scale.set(s, s, s); },
-      color: function (f) { material.color.set(f); },
-      set_image: sattBild,
-      face_camera: function () { h.foljer = true; },
-      uppdatera: function () { if (h.foljer) grupp.lookAt(tre.kamera.position); }
-    };
-    tre.objekt.push(h);
-    return h;
-  }
-
-  function byggMarkor(x, y, z, farg, storlek) {
-    var g = G();
-    var s = storlek || 1;
-    var nal = del(g, konG(0.18 * s, 0.6 * s, 12), farg || "#ff7d6b", 0, 0.3 * s, 0, true);
-    nal.rotation.x = Math.PI;
-    del(g, klotG(0.16 * s), farg || "#ff7d6b", 0, 0.72 * s, 0, true);
-    return gruppHandtag(g, x, y, z, 1, {});
-  }
-
-  function byggLinje(x1, y1, z1, x2, y2, z2, farg, tjocklek) {
-    var T = window.THREE;
-    var a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2);
-    var langd = a.distanceTo(b);
-    var t = tjocklek || 0.05;
-    var mesh = new T.Mesh(cylG(t, langd, 8),
-      mtl(farg || "#8fb4ff", 0.4));
-    mesh.position.copy(a).add(b).multiplyScalar(0.5);
-    mesh.quaternion.setFromUnitVectors(
-      new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-    tre.scen.add(mesh);
-    var h = {
-      mesh: mesh, snurrx: 0, snurry: 0, snurrz: 0,
-      move: function (p, q, r) { mesh.position.set(p, q, r); },
-      rotate: function (p, q, r) { mesh.rotation.set(p || 0, q || 0, r || 0); },
-      spin: function () {}, scale: function (s) { mesh.scale.set(s, s, s); },
-      color: function (f) { mesh.material.color.set(f); }
-    };
-    tre.objekt.push(h);
-    return h;
-  }
-
-  function byggMoln(x, y, z, storlek, farg) {
-    var g = G();
-    var s = storlek || 1;
-    var f = farg || "#dfe8fa";
-    var bollar = [[0, 0, 0, 0.7], [0.6, 0.12, 0.1, 0.5], [-0.6, 0.08, -0.1, 0.52],
-                  [0.25, 0.3, -0.2, 0.42], [-0.25, 0.28, 0.2, 0.4]];
-    for (var i = 0; i < bollar.length; i++) {
-      var b = bollar[i];
-      del(g, klotG(b[3] * s), f, b[0] * s, b[1] * s, b[2] * s, true);
-    }
-    return gruppHandtag(g, x, y, z, 1, {
-      drift: function (fart) { this.fart = fart || 0; },
-      uppdatera: function (dt) {
-        this.tid += dt;
-        if (this.fart) this.mesh.position.x += this.fart * dt;
-      }
-    });
-  }
-
-  function byggSol(x, y, z, radie, farg) {
-    var g = G();
-    var r = radie || 1;
-    del(g, klotG(r), farg || "#ffc94a", 0, 0, 0, true);
-    for (var i = 0; i < 12; i++) {
-      var v = i * Math.PI / 6;
-      var stråle = del(g, box(r * 0.7, 0.08 * r, 0.08 * r), farg || "#ffc94a",
-        Math.cos(v) * r * 1.6, Math.sin(v) * r * 1.6, 0, true);
-      stråle.rotation.z = v;
-    }
-    var ljus = new window.THREE.PointLight(0xffd88a, 0.8, 100);
-    g.add(ljus);
-    return gruppHandtag(g, x, y, z, 1, {
-      uppdatera: function (dt) { this.tid += dt; this.mesh.rotation.z += dt * 0.3; }
-    });
-  }
-
-  /* En skärm med ram och fot — diagram mappas på framsidan. */
-  function byggSkarm(x, y, z, bredd, hojd, dataurl, stativ) {
-    var T = window.THREE;
-    var b = bredd || 8, hj = hojd || 4.5;
-    var kant = Math.max(0.35, Math.min(b, hj) * 0.085);
-    var djup = Math.max(0.6, Math.min(b, hj) * 0.20);
-    var grupp = G();
-
-    // Chassit — ljus metall så den syns mot mörk bakgrund
-    var holje = new T.Mesh(box(b + kant * 2.4, hj + kant * 2.4, djup),
-      new T.MeshStandardMaterial({ color: new T.Color("#b9c7de"), roughness: 0.38, metalness: 0.3 }));
-    grupp.add(holje);
-
-    // Ljusare list längs underkanten
-    var list = new T.Mesh(box(b + kant * 2.4, kant * 0.5, djup * 1.03),
-      new T.MeshStandardMaterial({ color: new T.Color("#eef3fb"), roughness: 0.25, metalness: 0.45 }));
-    list.position.y = -(hj / 2 + kant * 1.2) + kant * 0.25;
-    grupp.add(list);
-
-    // Mörk innerram som ramar in bilden
-    var innerram = new T.Mesh(new T.PlaneGeometry(b + kant * 1.1, hj + kant * 1.1),
-      new T.MeshBasicMaterial({ color: new T.Color("#243247"), side: T.DoubleSide }));
-    innerram.position.z = djup / 2 + 0.01;
-    grupp.add(innerram);
-
-    // Själva bildytan
-    var skarmMtl = new T.MeshBasicMaterial({
-      color: new T.Color("#ffffff"), side: T.DoubleSide, toneMapped: false
-    });
-    var skarm = new T.Mesh(new T.PlaneGeometry(b, hj), skarmMtl);
-    skarm.position.z = djup / 2 + 0.03;
-    grupp.add(skarm);
-
-    // Strömlampa
-    var lampa = new T.Mesh(klotG(kant * 0.3),
-      new T.MeshBasicMaterial({ color: new T.Color("#2f9e6a") }));
-    lampa.position.set(b / 2 - kant, -(hj / 2) - kant * 1.3, djup / 2);
-    grupp.add(lampa);
-
-    if (stativ !== false) {
-      var hals = new T.Mesh(box(b * 0.13, hj * 0.3, djup * 0.55),
-        new T.MeshStandardMaterial({ color: new T.Color("#9fb0cb"), roughness: 0.4, metalness: 0.35 }));
-      hals.position.y = -(hj / 2 + kant * 1.2) - hj * 0.15;
-      grupp.add(hals);
-      var fot = new T.Mesh(box(b * 0.46, hj * 0.045, djup * 2.6),
-        new T.MeshStandardMaterial({ color: new T.Color("#cad5e8"), roughness: 0.35, metalness: 0.4 }));
-      fot.position.y = -(hj / 2 + kant * 1.2) - hj * 0.3;
-      grupp.add(fot);
-    }
-
-    grupp.position.set(x || 0, y || 5, z || 0);
-    tre.scen.add(grupp);
-
-    function sattBild(url) {
-      new T.TextureLoader().load(url, function (textur) {
-        if ("colorSpace" in textur && T.SRGBColorSpace) textur.colorSpace = T.SRGBColorSpace;
-        else if (T.sRGBEncoding) textur.encoding = T.sRGBEncoding;
-        if (T.LinearFilter) { textur.minFilter = T.LinearFilter; textur.magFilter = T.LinearFilter; }
-        if ("anisotropy" in textur && tre.renderare.capabilities) {
-          textur.anisotropy = tre.renderare.capabilities.getMaxAnisotropy();
-        }
-        skarmMtl.map = textur;
-        skarmMtl.needsUpdate = true;
-      });
-    }
-    if (dataurl) sattBild(dataurl);
-
-    var h = {
-      mesh: grupp, snurrx: 0, snurry: 0, snurrz: 0,
-      move: function (a, b2, c) { grupp.position.set(a, b2, c); },
-      rotate: function (a, b2, c) { grupp.rotation.set(a || 0, b2 || 0, c || 0); },
-      spin: function (a, b2, c) { h.snurrx = a || 0; h.snurry = b2 || 0; h.snurrz = c || 0; },
-      scale: function (s) { grupp.scale.set(s, s, s); },
-      color: function (f) { holje.material.color.set(f); },
-      set_image: sattBild,
-      face_camera: function () { h.foljer = true; },
-      uppdatera: function () {
-        if (h.foljer) {
-          grupp.lookAt(tre.kamera.position.x, grupp.position.y, tre.kamera.position.z);
-        }
-      }
-    };
-    tre.objekt.push(h);
-    return h;
-  }
-
-  /* Ritar en sammanhängande linje genom en lista av [x, z]-punkter. */
-  function byggKontur(punkter, farg, tjocklek, y, sluten) {
-    var T = window.THREE;
-    var grupp = G();
-    var mat = new T.MeshBasicMaterial({ color: new T.Color(farg || "#8fb4ff") });
-    var t = tjocklek || 0.08;
-    var hojd = y || 0.06;
-    var lista = punkter.map ? punkter : Array.prototype.slice.call(punkter);
-    var antal = lista.length;
-    var slut = sluten === false ? antal - 1 : antal;
-    for (var i = 0; i < slut; i++) {
-      var a = lista[i], b = lista[(i + 1) % antal];
-      var ax = a[0], az = a[1], bx = b[0], bz = b[1];
-      var dx = bx - ax, dz = bz - az;
-      var langd = Math.sqrt(dx * dx + dz * dz);
-      if (langd < 1e-6) continue;
-      var segment = new T.Mesh(box(langd, t * 0.6, t), mat);
-      segment.position.set((ax + bx) / 2, hojd, (az + bz) / 2);
-      segment.rotation.y = -Math.atan2(dz, dx);
-      grupp.add(segment);
-      var knut = new T.Mesh(cylG(t * 0.5, t * 0.6, 8), mat);
-      knut.position.set(bx, hojd, bz);
-      grupp.add(knut);
-    }
-    tre.scen.add(grupp);
-    var h = {
-      mesh: grupp, snurrx: 0, snurry: 0, snurrz: 0,
-      move: function (p, q, r) { grupp.position.set(p, q, r); },
-      rotate: function (p, q, r) { grupp.rotation.set(p || 0, q || 0, r || 0); },
-      spin: function () {}, scale: function (s) { grupp.scale.set(s, s, s); },
-      color: function (f) { mat.color.set(f); }
-    };
-    tre.objekt.push(h);
-    return h;
-  }
-
-  window._labbScen = {
-    loaded: function () { return tre.laddad; },
-    start: function () { visaFlik("scen"); startaScen(); },
-    cube: function (x, y, z, storlek, farg) {
-      var s = storlek || 1;
-      return skapaForm(new window.THREE.BoxGeometry(s, s, s), x, y, z, farg);
-    },
-    box: function (x, y, z, b, h, d, farg) {
-      return skapaForm(new window.THREE.BoxGeometry(b || 1, h || 1, d || 1), x, y, z, farg);
-    },
-    sphere: function (x, y, z, radie, farg) {
-      return skapaForm(new window.THREE.SphereGeometry(radie || 0.5, 32, 16), x, y, z, farg);
-    },
-    cylinder: function (x, y, z, radie, hojd, farg) {
-      return skapaForm(new window.THREE.CylinderGeometry(radie || 0.5, radie || 0.5, hojd || 1, 24), x, y, z, farg);
-    },
-    cone: function (x, y, z, radie, hojd, farg) {
-      return skapaForm(new window.THREE.ConeGeometry(radie || 0.5, hojd || 1, 24), x, y, z, farg);
-    },
-    camera: function (x, y, z) {
-      // Ställer kameran här och riktar blicken mot senaste blickpunkten.
-      sikta({ x: x, y: y, z: z }, tre.blick || { x: 0, y: 0, z: 0 });
-      sparaStartlage();
-    },
-    look_at: function (x, y, z) {
-      // Vrider blicken mot punkten utan att flytta kameran.
-      tre.blick = { x: x, y: y, z: z };
-      sikta(bana.pos, tre.blick);
-      sparaStartlage();
-    },
-    move_camera: function (framat, isidled, upp) {
-      flytta(framat || 0, isidled || 0, upp || 0, bana.skala * 0.1);
-      sparaStartlage();
-    },
-    reset: aterstallVy,
-    fullscreen: helskarm,
-    background: function (farg) { tre.scen.background = new window.THREE.Color(farg); },
-    ground: function (storlek, farg) { return byggMark(storlek, farg); },
-    bar: byggStapel,
-    panel: byggPanel,
-    screen: byggSkarm,
-    outline: byggKontur,
-    marker: byggMarkor,
-    line: byggLinje,
-    cloud: byggMoln,
-    sun: byggSol,
-    car: byggBil,
-    truck: byggLastbil,
-    plane: byggFlygplan,
-    rocket: byggRaket,
-    dog: byggHund,
-    bird: byggFagel,
-    fish: byggFisk,
-    house: byggHus,
-    skyscraper: byggSkyskrapa,
-    tower: byggTorn,
-    tree: byggTrad,
-    every_frame: function (fn) { tre.callback = fn; },
-    stop: stoppaScen
+  /* =======================================================
+     3D-motorn: objekten
+     Python (modulen vpython) räknar ut var varje objekt står och hur det
+     är vänt, och skickar det hit som tal. Här finns bara three.js-delen:
+     en Object3D per objekt, i en trädstruktur där barn följer föräldern.
+     ======================================================= */
+  var vp = {
+    obj: {},              // id -> post
+    korning: 0,           // ökas vid varje Kör
+    startad: -1,          // körningen som scenen startades för
+    nere: {},             // tangenter som hålls nere just nu
+    programTangenter: false,
+    lyssnar: {},          // händelser som programmet lyssnar på
+    skicka: null,         // Python-funktion som tar emot händelser
+    musXY: null,
+    autoskala: true,
+    forstaPassning: true,
+    folj: 0,
+    tri: null,            // alla trianglar (triangle, quad) i en gemensam mesh
+    etikettLager: null,
+    rubrik: null, bildtext: null,
+    raknare: 0
   };
+  var ENHET = {};         // delade geometrier, byggs vid första användning
+
+  function enhetsgeometri(form) {
+    var T = window.THREE;
+    if (ENHET[form]) return ENHET[form];
+    var g;
+    if (form === "box") g = new T.BoxGeometry(1, 1, 1);
+    else if (form === "sphere") g = new T.SphereGeometry(0.5, 48, 24);
+    else if (form === "cylinder") { g = new T.CylinderGeometry(0.5, 0.5, 1, 40); g.rotateZ(-Math.PI / 2); g.translate(0.5, 0, 0); }
+    else if (form === "cone") { g = new T.ConeGeometry(0.5, 1, 40); g.rotateZ(-Math.PI / 2); g.translate(0.5, 0, 0); }
+    else if (form === "pyramid") {
+      g = new T.ConeGeometry(Math.SQRT1_2, 1, 4); g.rotateY(Math.PI / 4); g.rotateZ(-Math.PI / 2); g.translate(0.5, 0, 0);
+    }
+    else if (form === "plane") g = new T.PlaneGeometry(1, 1);
+    ENHET[form] = g;
+    return g;
+  }
+
+  function nyttMaterial(post) {
+    var T = window.THREE;
+    return new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05,
+      side: post && post.tvasidig ? T.DoubleSide : T.FrontSide });
+  }
+
+  function vpPost(id, typ, kropp) {
+    var T = window.THREE;
+    var rot = new T.Object3D();
+    rot.userData.vpId = id;
+    if (kropp) { kropp.userData.vpId = id; rot.add(kropp); }
+    tre.scen.add(rot);
+    var post = { id: id, typ: typ, rot: rot, kropp: kropp, material: kropp && kropp.material, farg: [1, 1, 1],
+                 opacitet: 1, lyser: false };
+    vp.obj[id] = post;
+    return post;
+  }
+
+  function vpRensa() {
+    Object.keys(vp.obj).forEach(function (id) {
+      var p = vp.obj[id];
+      if (p.etikett && p.etikett.parentNode) p.etikett.parentNode.removeChild(p.etikett);
+    });
+    vp.obj = {};
+    vp.tri = null;
+    vp.folj = 0;
+    vp.autoskala = true;
+    vp.forstaPassning = true;
+    vp.lyssnar = {};
+    vp.programTangenter = false;
+    vp.nere = {};
+    if (vp.rubrik) vp.rubrik.textContent = "";
+    if (vp.bildtext) vp.bildtext.textContent = "";
+    if (vp.etikettLager) vp.etikettLager.textContent = "";
+  }
+
+  function vpSattFarg(post) {
+    var m = post.material;
+    if (!m) return;
+    var mats = Array.isArray(m) ? m : [m];
+    mats.forEach(function (mt) {
+      if (mt.color && !mt.userData.behallFarg) mt.color.setRGB(post.farg[0], post.farg[1], post.farg[2]);
+      if (mt.emissive) {
+        if (post.lyser) mt.emissive.setRGB(post.farg[0] * 0.9, post.farg[1] * 0.9, post.farg[2] * 0.9);
+        else mt.emissive.setRGB(0, 0, 0);
+      }
+      var genom = post.opacitet < 1;
+      if (mt.transparent !== genom) { mt.transparent = genom; mt.needsUpdate = true; }
+      mt.opacity = post.opacitet;
+      mt.depthWrite = !genom;
+    });
+  }
+
+  /* Bygger en vridning ur axis (lokala x) och up (lokala y). */
+  var _bas = null;
+  function vpOrientera(rot, ax, ay, az, ux, uy, uz) {
+    var T = window.THREE;
+    if (!_bas) _bas = { x: new T.Vector3(), y: new T.Vector3(), z: new T.Vector3(), m: new T.Matrix4() };
+    var x = _bas.x.set(ax, ay, az);
+    if (x.lengthSq() < 1e-20) x.set(1, 0, 0);
+    x.normalize();
+    var y = _bas.y.set(ux, uy, uz);
+    y.sub(x.clone().multiplyScalar(y.dot(x)));
+    if (y.lengthSq() < 1e-12) {
+      y.set(0, 1, 0); y.sub(x.clone().multiplyScalar(y.dot(x)));
+      if (y.lengthSq() < 1e-12) { y.set(0, 0, 1); y.sub(x.clone().multiplyScalar(y.dot(x))); }
+    }
+    y.normalize();
+    var z = _bas.z.crossVectors(x, y);
+    _bas.m.makeBasis(x, y, z);
+    rot.quaternion.setFromRotationMatrix(_bas.m);
+  }
+
+  function hamta(id) {
+    var p = vp.obj[id];
+    if (!p) throw new Error("object " + id + " finns inte längre");
+    return p;
+  }
+
+  /* Ser till att det finns en scen för den här körningen. */
+  function vpSakerstall() {
+    if (vp.startad !== vp.korning || !tre.scen) {
+      visaFlik("scen");
+      startaScen();
+      vp.startad = vp.korning;
+      return true;
+    }
+    return false;
+  }
+
+  /* Pilen: skaft och spets, byggs om när måtten ändras. */
+  function byggPil(post, L, skaft, huvud, spets, rund) {
+    var T = window.THREE;
+    var g = post.kropp;
+    while (g.children.length) {
+      var c = g.children.pop();
+      if (c.geometry && !c.userData.delad) c.geometry.dispose();
+    }
+    if (L <= 0) return;
+    spets = Math.min(spets, L * 0.5);
+    var skaftL = Math.max(0, L - spets);
+    var sk, sp;
+    if (rund) {
+      sk = new T.Mesh(enhetsgeometri("cylinder"), post.material);
+      sp = new T.Mesh(enhetsgeometri("cone"), post.material);
+    } else {
+      sk = new T.Mesh(enhetsgeometri("box"), post.material);
+      sp = new T.Mesh(enhetsgeometri("pyramid"), post.material);
+    }
+    sk.userData.delad = sp.userData.delad = true;
+    sk.userData.vpId = sp.userData.vpId = post.id;
+    if (rund) { sk.scale.set(skaftL, skaft, skaft); }
+    else { sk.scale.set(skaftL, skaft, skaft); sk.position.x = skaftL / 2; }
+    sp.position.x = skaftL;
+    sp.scale.set(spets, huvud, huvud);
+    g.add(sk); g.add(sp);
+  }
+
+  /* En kurva genom punkter: tunn linje eller ett rör med radie. */
+  function byggKurva(post) {
+    var T = window.THREE;
+    var k = post.kurva;
+    if (post.kropp) {
+      post.rot.remove(post.kropp);
+      if (post.kropp.geometry) post.kropp.geometry.dispose();
+      post.kropp = null;
+    }
+    var n = k.n;
+    if (n < 1) { post.material = null; return; }
+    var obj;
+    if (post.typ === "points") {
+      var gp = new T.BufferGeometry();
+      gp.setAttribute("position", new T.Float32BufferAttribute(k.pos.slice(0, n * 3), 3));
+      gp.setAttribute("color", new T.Float32BufferAttribute(k.farg.slice(0, n * 3), 3));
+      var mp = new T.PointsMaterial({ size: Math.max(1, k.radie * 2), sizeAttenuation: false,
+        vertexColors: true, map: rundPrick(), alphaTest: 0.5, transparent: true });
+      obj = new T.Points(gp, mp);
+    } else if (k.radie > 0 && n >= 2) {
+      var punkter = [];
+      for (var i = 0; i < n; i++) punkter.push(new T.Vector3(k.pos[i * 3], k.pos[i * 3 + 1], k.pos[i * 3 + 2]));
+      var bana = new T.CurvePath();
+      for (var j = 0; j < n - 1; j++) {
+        if (punkter[j].distanceToSquared(punkter[j + 1]) > 1e-18) bana.add(new T.LineCurve3(punkter[j], punkter[j + 1]));
+      }
+      if (!bana.curves.length) { post.material = null; return; }
+      var gt = new T.TubeGeometry(bana, Math.max(1, bana.curves.length) * 2, k.radie, 10, false);
+      obj = new T.Mesh(gt, nyttMaterial());
+      post.material = obj.material;
+      obj.material.userData.behallFarg = false;
+      post.farg = [k.farg[0], k.farg[1], k.farg[2]];
+    } else {
+      var gl = new T.BufferGeometry();
+      gl.setAttribute("position", new T.Float32BufferAttribute(k.pos.slice(0, n * 3), 3));
+      gl.setAttribute("color", new T.Float32BufferAttribute(k.farg.slice(0, n * 3), 3));
+      obj = new T.Line(gl, new T.LineBasicMaterial({ vertexColors: true, transparent: post.opacitet < 1, opacity: post.opacitet }));
+    }
+    obj.userData.vpId = post.id;
+    post.kropp = obj;
+    if (post.typ !== "points" && !(k.radie > 0 && n >= 2)) post.material = null;
+    if (post.typ === "points") post.material = null;
+    post.rot.add(obj);
+    if (post.material) vpSattFarg(post);
+  }
+
+  var _prick = null;
+  function rundPrick() {
+    if (_prick) return _prick;
+    var c = document.createElement("canvas"); c.width = c.height = 64;
+    var g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+    _prick = new window.THREE.CanvasTexture(c);
+    return _prick;
+  }
+
+  /* Alla trianglar och fyrhörningar delar en enda mesh. Det är så en
+     grafikkort vill ha det: en lång lista med hörn i stället för tusentals
+     små objekt. Listan byggs om högst en gång per bildruta. */
+  function trianglar() {
+    var T = window.THREE;
+    if (vp.tri) return vp.tri;
+    var mesh = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.6, metalness: 0.05, side: T.DoubleSide }));
+    mesh.userData.vpId = -1;
+    tre.scen.add(mesh);
+    vp.tri = { mesh: mesh, poster: {}, smutsig: false };
+    return vp.tri;
+  }
+  function byggTrianglar() {
+    var T = window.THREE;
+    var t = vp.tri;
+    t.smutsig = false;
+    var ids = Object.keys(t.poster);
+    var pos = new Float32Array(ids.length * 9), farg = new Float32Array(ids.length * 9), norm = new Float32Array(ids.length * 9);
+    var a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+    ids.forEach(function (id, i) {
+      var p = t.poster[id];
+      pos.set(p.pos, i * 9);
+      farg.set(p.farg, i * 9);
+      if (p.norm) norm.set(p.norm, i * 9);
+      else {
+        a.fromArray(p.pos, 0); b.fromArray(p.pos, 3); c.fromArray(p.pos, 6);
+        b.sub(a); c.sub(a); b.cross(c).normalize();
+        for (var k = 0; k < 3; k++) { norm[i * 9 + k * 3] = b.x; norm[i * 9 + k * 3 + 1] = b.y; norm[i * 9 + k * 3 + 2] = b.z; }
+      }
+    });
+    var g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    g.setAttribute("color", new T.BufferAttribute(farg, 3));
+    g.setAttribute("normal", new T.BufferAttribute(norm, 3));
+    t.mesh.geometry.dispose();
+    t.mesh.geometry = g;
+    t.mesh.userData.triIds = ids.map(Number);
+  }
+
+  function lista(x) {
+    // Pyodide ger en proxy eller en vanlig array, beroende på vägen dit.
+    if (!x) return [];
+    if (x.toJs) return x.toJs();
+    return x;
+  }
+
+  function vpHtml(text) {
+    // VPython tillåter lite HTML i etiketter: <b> <i> <sub> <sup> <br>.
+    var s = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return s.replace(/&lt;(\/?)(b|i|em|strong|sub|sup|br)\s*\/?&gt;/g, "<$1$2>").replace(/\n/g, "<br>");
+  }
+
+  function etikettLager() {
+    if (vp.etikettLager && vp.etikettLager.parentNode === scenruta) return vp.etikettLager;
+    var d = document.createElement("div");
+    d.className = "vp-etiketter";
+    scenruta.appendChild(d);
+    vp.etikettLager = d;
+    return d;
+  }
+  function textRuta(klass) {
+    var d = document.createElement("div");
+    d.className = klass;
+    scenruta.appendChild(d);
+    return d;
+  }
+
+  var _proj = null;
+  function vpEtiketter() {
+    if (!tre.kamera) return;
+    var T = window.THREE;
+    if (!_proj) _proj = new T.Vector3();
+    var b = scenruta.clientWidth, h = scenruta.clientHeight;
+    var duk = tre.renderare && tre.renderare.domElement;
+    var dx = 0, dy = 0;
+    if (duk) { dx = duk.offsetLeft; dy = duk.offsetTop; b = duk.clientWidth || b; h = duk.clientHeight || h; }
+    Object.keys(vp.obj).forEach(function (id) {
+      var p = vp.obj[id];
+      if (p.typ !== "label" || !p.etikett) return;
+      if (!p.synlig) { p.etikett.style.display = "none"; return; }
+      p.rot.getWorldPosition(_proj);
+      _proj.project(tre.kamera);
+      if (_proj.z > 1 || _proj.z < -1) { p.etikett.style.display = "none"; return; }
+      p.etikett.style.display = "";
+      var x = dx + (_proj.x + 1) / 2 * b + (p.xoff || 0);
+      var y = dy + (1 - _proj.y) / 2 * h - (p.yoff || 0);
+      p.etikett.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(" +
+        (p.just === "left" ? "0" : p.just === "right" ? "-100%" : "-50%") + ",-50%)";
+    });
+  }
+
+  /* Gränslåda för allt i scenen, för autoskalningen. */
+  function scenensLada() {
+    var T = window.THREE;
+    var lada = new T.Box3(), del = new T.Box3();
+    Object.keys(vp.obj).forEach(function (id) {
+      var p = vp.obj[id];
+      if (!p.rot || p.typ === "triangle" || p.rot.parent !== tre.scen || p.rot.visible === false) return;
+      if (p.typ === "label") { var v = new T.Vector3(); p.rot.getWorldPosition(v); lada.expandByPoint(v); return; }
+      if (p.typ === "instances" && p.instLada) {
+        del.copy(p.instLada).applyMatrix4(p.rot.matrixWorld);
+        lada.union(del);
+        return;
+      }
+      del.setFromObject(p.rot);
+      if (!del.isEmpty()) lada.union(del);
+    });
+    if (vp.tri && vp.tri.mesh.geometry.attributes.position) {
+      vp.tri.mesh.geometry.computeBoundingBox();
+      if (vp.tri.mesh.geometry.boundingBox) lada.union(vp.tri.mesh.geometry.boundingBox);
+    }
+    return lada;
+  }
+
+  function autoskala() {
+    if (!vp.autoskala || kam.rord || !tre.kamera) return;
+    var lada = scenensLada();
+    if (lada.isEmpty()) return;
+    var T = window.THREE;
+    // Hur långt bort måste kameran stå för att varje hörn av lådan ska
+    // hamna innanför bilden? Räknat i kamerans egna riktningar.
+    placeraKamera();
+    tre.kamera.updateMatrixWorld();
+    var hoger = new T.Vector3().setFromMatrixColumn(tre.kamera.matrixWorld, 0);
+    var upp = new T.Vector3().setFromMatrixColumn(tre.kamera.matrixWorld, 1);
+    var f0 = framriktning();
+    var fram = new T.Vector3(f0.x, f0.y, f0.z);
+    var aspekt = tre.kamera.aspect || 1;
+    var tanV = Math.tan(kam.fov / 2), tanH = tanV * aspekt;
+    var behov = 0, p = new T.Vector3();
+    for (var i = 0; i < 8; i++) {
+      p.set((i & 1) ? lada.max.x : lada.min.x, (i & 2) ? lada.max.y : lada.min.y, (i & 4) ? lada.max.z : lada.min.z);
+      p.x -= kam.mitt.x; p.y -= kam.mitt.y; p.z -= kam.mitt.z;
+      var r = p.dot(hoger), u = p.dot(upp), f = p.dot(fram);
+      behov = Math.max(behov, Math.abs(r) / tanH - f, Math.abs(u) / tanV - f);
+    }
+    behov *= 1.08;
+    if (behov <= 0) return;
+    if (vp.forstaPassning || behov > kam.d) {
+      kam.d = behov;
+      placeraKamera();
+      sparaStartlage();
+    }
+  }
+
+  function vpVarjeBildruta(dt) {
+    vp.raknare++;
+    Object.keys(vp.obj).forEach(function (id) {
+      var p = vp.obj[id];
+      if (p.kurva && p.kurva.smutsig) { p.kurva.smutsig = false; byggKurva(p); }
+    });
+    if (vp.tri && vp.tri.smutsig) byggTrianglar();
+    if (vp.folj && vp.obj[vp.folj]) {
+      var v = new window.THREE.Vector3();
+      vp.obj[vp.folj].rot.getWorldPosition(v);
+      kam.mitt = { x: v.x, y: v.y, z: v.z };
+      placeraKamera();
+    }
+    if (vp.raknare % 6 === 0 || vp.forstaPassning) {
+      tre.scen.updateMatrixWorld();
+      autoskala();
+      if (Object.keys(vp.obj).length) vp.forstaPassning = false;
+    }
+  }
+
+  /* ---- händelser till Python ---- */
+  var _straale = null;
+  function vpStraale(klientX, klientY) {
+    var T = window.THREE;
+    var duk = tre.renderare && tre.renderare.domElement;
+    if (!duk || !tre.kamera) return null;
+    var r = duk.getBoundingClientRect();
+    if (!_straale) _straale = new T.Raycaster();
+    var ndc = new T.Vector2(((klientX - r.left) / r.width) * 2 - 1, -((klientY - r.top) / r.height) * 2 + 1);
+    _straale.setFromCamera(ndc, tre.kamera);
+    return _straale;
+  }
+
+  function vpMus(klientX, klientY) {
+    // [x, y, z, pick-id, instans, rx, ry, rz]
+    var T = window.THREE;
+    if (klientX === undefined && vp.musXY) { klientX = vp.musXY.x; klientY = vp.musXY.y; }
+    if (klientX === undefined) return [kam.mitt.x, kam.mitt.y, kam.mitt.z, 0, -1, 0, 0, -1];
+    var s = vpStraale(klientX, klientY);
+    if (!s) return [0, 0, 0, 0, -1, 0, 0, -1];
+    var f = framriktning();
+    var normal = new T.Vector3(f.x, f.y, f.z);
+    var plan = new T.Plane().setFromNormalAndCoplanarPoint(normal, new T.Vector3(kam.mitt.x, kam.mitt.y, kam.mitt.z));
+    var pt = new T.Vector3();
+    if (!s.ray.intersectPlane(plan, pt)) pt.set(kam.mitt.x, kam.mitt.y, kam.mitt.z);
+    var traffar = s.intersectObjects(tre.scen.children, true);
+    var id = 0, inst = -1;
+    for (var i = 0; i < traffar.length; i++) {
+      var o = traffar[i].object;
+      if (o.isLine || o.isPoints) continue;
+      while (o && o.userData.vpId === undefined) o = o.parent;
+      if (!o) continue;
+      if (o.userData.vpId === -1 && o.userData.triIds) { id = o.userData.triIds[Math.floor(traffar[i].faceIndex)] || 0; break; }
+      var post = vp.obj[o.userData.vpId];
+      if (post && post.plockbar === false) continue;
+      id = o.userData.vpId;
+      if (traffar[i].instanceId !== undefined) inst = traffar[i].instanceId;
+      break;
+    }
+    var rd = s.ray.direction;
+    return [pt.x, pt.y, pt.z, id, inst, rd.x, rd.y, rd.z];
+  }
+
+  function vpSkicka(typ, e, tangent, ev) {
+    if (!vp.skicka || !vp.lyssnar[typ]) return;
+    var m = e ? vpMus(e.clientX, e.clientY) : vpMus();
+    try {
+      vp.skicka(typ, m[0], m[1], m[2], m[3], m[4], tangent || "",
+                !!(ev && ev.shiftKey), !!(ev && ev.ctrlKey), !!(ev && ev.altKey));
+    } catch (err) {
+      visaFel(typ + ": " + ((err && err.message) || err));
+    }
+  }
+
+  /* ---- STL för 3D-skrivare och Blender ---- */
+  function vpStl() {
+    var T = window.THREE;
+    tre.scen.updateMatrixWorld(true);
+    var tris = [];
+    var a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), m = new T.Matrix4();
+    function tillagg(geo, matris) {
+      var pos = geo.attributes.position;
+      if (!pos) return;
+      var idx = geo.index;
+      var antal = idx ? idx.count : pos.count;
+      for (var i = 0; i + 2 < antal; i += 3) {
+        var i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i + 1) : i + 1, i2 = idx ? idx.getX(i + 2) : i + 2;
+        a.fromBufferAttribute(pos, i0).applyMatrix4(matris);
+        b.fromBufferAttribute(pos, i1).applyMatrix4(matris);
+        c.fromBufferAttribute(pos, i2).applyMatrix4(matris);
+        tris.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+      }
+    }
+    tre.scen.traverse(function (o) {
+      if (!o.isMesh || !o.visible) return;
+      var synlig = true, p = o;
+      while (p) { if (p.visible === false) synlig = false; p = p.parent; }
+      if (!synlig) return;
+      if (o.userData.bild) return;
+      if (o.isInstancedMesh) {
+        for (var i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, m);
+          m.premultiply(o.matrixWorld);
+          tillagg(o.geometry, m.clone());
+        }
+      } else tillagg(o.geometry, o.matrixWorld);
+    });
+    var n = tris.length / 9;
+    var buf = new ArrayBuffer(84 + n * 50);
+    var dv = new DataView(buf);
+    var rubrik = "Pytho STL";
+    for (var r = 0; r < rubrik.length; r++) dv.setUint8(r, rubrik.charCodeAt(r));
+    dv.setUint32(80, n, true);
+    var off = 84;
+    for (var t = 0; t < n; t++) {
+      a.fromArray(tris, t * 9); b.fromArray(tris, t * 9 + 3); c.fromArray(tris, t * 9 + 6);
+      var nn = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+      // STL har z uppåt; three.js och VPython har y uppåt. Byt axlar.
+      var horn4 = [nn, a, b, c];
+      for (var h = 0; h < 4; h++) {
+        dv.setFloat32(off, horn4[h].x, true); dv.setFloat32(off + 4, -horn4[h].z, true); dv.setFloat32(off + 8, horn4[h].y, true);
+        off += 12;
+      }
+      dv.setUint16(off, 0, true); off += 2;
+    }
+    return { blob: new Blob([buf], { type: "model/stl" }), antal: n };
+  }
+
+  /* ---- bron som Python anropar ---- */
+  window._labbVp = {
+    loaded: function () { return tre.laddad; },
+    run_id: function () { return vp.korning; },
+    ensure: function () { return vpSakerstall(); },
+    has_gl: function () { return !!tre.renderare; },
+
+    create: function (id, typ, foralder) {
+      var T = window.THREE;
+      var kropp = null, post;
+      if (typ === "box" || typ === "sphere" || typ === "cylinder" || typ === "cone" || typ === "pyramid" || typ === "ellipsoid") {
+        var p0 = { tvasidig: false };
+        kropp = new T.Mesh(enhetsgeometri(typ === "ellipsoid" ? "sphere" : typ), nyttMaterial(p0));
+        post = vpPost(id, typ, kropp);
+        post.skalbar = true;
+      } else if (typ === "arrow" || typ === "group" || typ === "compound" || typ === "instances") {
+        kropp = typ === "arrow" ? new T.Group() : null;
+        post = vpPost(id, typ, kropp);
+        if (typ === "arrow") post.material = nyttMaterial();
+      } else if (typ === "ring" || typ === "helix" || typ === "mesh") {
+        post = vpPost(id, typ, null);
+        post.material = nyttMaterial({ tvasidig: typ === "mesh" });
+      } else if (typ === "curve" || typ === "points") {
+        post = vpPost(id, typ, null);
+        post.kurva = { pos: [], farg: [], n: 0, radie: 0, smutsig: true, behall: 0 };
+      } else if (typ === "label") {
+        post = vpPost(id, typ, null);
+        var el = document.createElement("div");
+        el.className = "vp-etikett";
+        etikettLager().appendChild(el);
+        post.etikett = el;
+        post.synlig = true;
+      } else if (typ === "image") {
+        var mat = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, transparent: true });
+        kropp = new T.Mesh(enhetsgeometri("plane"), mat);
+        kropp.userData.bild = true;
+        post = vpPost(id, typ, kropp);
+        post.skalbar = true;
+        mat.userData.behallFarg = true;
+      } else if (typ === "grid") {
+        post = vpPost(id, typ, null);
+      } else {
+        throw new Error("okänd typ " + typ);
+      }
+      post.synlig = true;
+      if (foralder) {
+        var f = hamta(foralder);
+        f.rot.add(post.rot);
+      }
+      if (post.material) vpSattFarg(post);
+      return id;
+    },
+
+    /* pos, axis, up och storlek i ett anrop: 12 tal. */
+    form: function (id, px, py, pz, ax, ay, az, ux, uy, uz, sx, sy, sz) {
+      var p = hamta(id);
+      p.rot.position.set(px, py, pz);
+      vpOrientera(p.rot, ax, ay, az, ux, uy, uz);
+      if (p.skalbar && p.kropp) p.kropp.scale.set(Math.max(sx, 1e-9), Math.max(sy, 1e-9), p.typ === "image" ? 1 : Math.max(sz, 1e-9));
+      if (p.typ === "compound" && p.ursprung) {
+        p.rot.scale.set(sx / p.ursprung[0] || 1, sy / p.ursprung[1] || 1, sz / p.ursprung[2] || 1);
+      }
+    },
+    scale: function (id, sx, sy, sz) { hamta(id).rot.scale.set(sx, sy, sz); },
+    color: function (id, r, g, b) {
+      var p = hamta(id);
+      p.farg = [r, g, b];
+      if (p.typ === "compound") {
+        p.rot.traverse(function (o) { if (o.material && o.material.color) o.material.color.setRGB(r, g, b); });
+        return;
+      }
+      if (p.typ === "label") { p.etikett.style.color = "rgb(" + [r, g, b].map(function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 255); }).join(",") + ")"; return; }
+      vpSattFarg(p);
+    },
+    opacity: function (id, v) {
+      var p = hamta(id);
+      p.opacitet = v;
+      if (p.typ === "compound") {
+        p.rot.traverse(function (o) { if (o.material) { o.material.transparent = v < 1; o.material.opacity = v; o.material.needsUpdate = true; } });
+        return;
+      }
+      vpSattFarg(p);
+    },
+    emissive: function (id, pa) { var p = hamta(id); p.lyser = !!pa; vpSattFarg(p); },
+    visible: function (id, pa) {
+      var p = hamta(id);
+      p.synlig = !!pa;
+      p.rot.visible = !!pa;
+    },
+    pickable: function (id, pa) { hamta(id).plockbar = !!pa; },
+    edges: function (id, pa, r, g, b) {
+      var T = window.THREE;
+      var p = hamta(id);
+      if (p.kanter) { p.kanter.parent.remove(p.kanter); p.kanter.geometry.dispose(); p.kanter = null; }
+      if (!pa || !p.kropp || !p.kropp.geometry) return;
+      var linjer = new T.LineSegments(new T.EdgesGeometry(p.kropp.geometry, 25),
+        new T.LineBasicMaterial({ color: new T.Color(r, g, b), transparent: true, opacity: 0.85 }));
+      linjer.userData.vpId = id;
+      p.kropp.add(linjer);
+      p.kanter = linjer;
+    },
+    parent: function (id, foralder, behallVarld) {
+      var p = hamta(id);
+      var ny = foralder ? hamta(foralder).rot : tre.scen;
+      if (behallVarld) ny.attach(p.rot); else ny.add(p.rot);
+      var q = p.rot.position, r = new window.THREE.Vector3(1, 0, 0).applyQuaternion(p.rot.quaternion),
+          u = new window.THREE.Vector3(0, 1, 0).applyQuaternion(p.rot.quaternion);
+      return [q.x, q.y, q.z, r.x, r.y, r.z, u.x, u.y, u.z, p.rot.scale.x, p.rot.scale.y, p.rot.scale.z];
+    },
+    remove: function (id) {
+      var p = vp.obj[id];
+      if (!p) return;
+      if (p.rot.parent) p.rot.parent.remove(p.rot);
+      if (p.etikett && p.etikett.parentNode) p.etikett.parentNode.removeChild(p.etikett);
+      p.rot.traverse(function (o) {
+        if (o.geometry && !o.userData.delad && !Object.keys(ENHET).some(function (k) { return ENHET[k] === o.geometry; })) o.geometry.dispose();
+        if (o.userData.vpId !== undefined && o.userData.vpId !== id && vp.obj[o.userData.vpId] && o === vp.obj[o.userData.vpId].rot) {
+          delete vp.obj[o.userData.vpId];
+        }
+      });
+      delete vp.obj[id];
+      if (vp.folj === id) vp.folj = 0;
+    },
+
+    arrow: function (id, L, skaft, huvud, spets, rund) { byggPil(hamta(id), L, skaft, huvud, spets, rund); vpSattFarg(hamta(id)); },
+    ring: function (id, radie, tjocklek) {
+      var T = window.THREE, p = hamta(id);
+      if (p.kropp) { p.rot.remove(p.kropp); p.kropp.geometry.dispose(); }
+      var g = new T.TorusGeometry(Math.max(radie, 1e-6), Math.max(tjocklek, 1e-6), 20, 64);
+      g.rotateY(Math.PI / 2);                       // ringens normal längs axis
+      p.kropp = new T.Mesh(g, p.material);
+      p.kropp.userData.vpId = id;
+      p.rot.add(p.kropp);
+    },
+    helix: function (id, L, radie, varv, tjocklek) {
+      var T = window.THREE, p = hamta(id);
+      if (p.kropp) { p.rot.remove(p.kropp); p.kropp.geometry.dispose(); }
+      var spiral = new T.Curve();
+      spiral.getPoint = function (t, mal) {
+        var v = t * varv * Math.PI * 2;
+        return (mal || new T.Vector3()).set(t * L, radie * Math.sin(v), radie * Math.cos(v));
+      };
+      var g = new T.TubeGeometry(spiral, Math.max(32, Math.round(varv * 48)), Math.max(tjocklek / 2, 1e-4), 8, false);
+      p.kropp = new T.Mesh(g, p.material);
+      p.kropp.userData.vpId = id;
+      p.rot.add(p.kropp);
+    },
+    curve_set: function (id, pos, farg, radie) {
+      var p = hamta(id);
+      var ps = lista(pos), fs = lista(farg);
+      p.kurva.pos = Array.from(ps); p.kurva.farg = Array.from(fs);
+      p.kurva.n = Math.floor(ps.length / 3);
+      p.kurva.radie = radie || 0;
+      p.kurva.smutsig = true;
+    },
+    curve_append: function (id, x, y, z, r, g, b, behall) {
+      var k = hamta(id).kurva;
+      k.pos.push(x, y, z); k.farg.push(r, g, b); k.n++;
+      if (behall > 0 && k.n > behall) {
+        var bort = k.n - behall;
+        k.pos.splice(0, bort * 3); k.farg.splice(0, bort * 3); k.n = behall;
+      }
+      k.smutsig = true;
+    },
+    curve_radius: function (id, r) { var k = hamta(id).kurva; k.radie = r; k.smutsig = true; },
+
+    label: function (id, text, hojd, r, g, b, bakgrund, ram, xoff, yoff, just, opacitet) {
+      var p = hamta(id);
+      var el = p.etikett;
+      el.innerHTML = vpHtml(text);
+      el.style.fontSize = (hojd || 13) + "px";
+      el.style.color = "rgb(" + [r, g, b].map(function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 255); }).join(",") + ")";
+      var bg = lista(bakgrund);
+      el.style.background = bg && bg.length === 3 && opacitet > 0
+        ? "rgba(" + bg.map(function (v) { return Math.round(v * 255); }).join(",") + "," + opacitet + ")" : "transparent";
+      el.style.border = ram ? "1px solid currentColor" : "0";
+      el.style.padding = (ram || (bg && bg.length === 3 && opacitet > 0)) ? "2px 6px" : "0";
+      p.xoff = xoff || 0; p.yoff = yoff || 0; p.just = just || "center";
+    },
+
+    triangle: function (id, pos, farg, norm) {
+      var t = trianglar();
+      t.poster[id] = { pos: Array.from(lista(pos)), farg: Array.from(lista(farg)), norm: norm ? Array.from(lista(norm)) : null };
+      t.smutsig = true;
+      if (!vp.obj[id]) vp.obj[id] = { id: id, typ: "triangle", rot: t.mesh, synlig: true };
+    },
+    triangle_remove: function (id) {
+      if (vp.tri && vp.tri.poster[id]) { delete vp.tri.poster[id]; vp.tri.smutsig = true; }
+      delete vp.obj[id];
+    },
+
+    mesh: function (id, hornen, ytor, farger, mjuk) {
+      var T = window.THREE, p = hamta(id);
+      if (p.kropp) { p.rot.remove(p.kropp); p.kropp.geometry.dispose(); }
+      var g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(Array.from(lista(hornen)), 3));
+      var f = lista(farger);
+      if (f && f.length) g.setAttribute("color", new T.Float32BufferAttribute(Array.from(f), 3));
+      g.setIndex(Array.from(lista(ytor)));
+      if (!mjuk) g = g.toNonIndexed();
+      g.computeVertexNormals();
+      p.material.vertexColors = !!(f && f.length);
+      p.material.needsUpdate = true;
+      p.kropp = new T.Mesh(g, p.material);
+      p.kropp.userData.vpId = id;
+      p.rot.add(p.kropp);
+      if (p.kanterPa) this.edges(id, true, p.kanterPa[0], p.kanterPa[1], p.kanterPa[2]);
+      return g.attributes.position.count / 3;
+    },
+
+    instances: function (id, form, antal, pos, farger, sx, sy, sz) {
+      var T = window.THREE, p = hamta(id);
+      if (p.kropp) { p.rot.remove(p.kropp); }
+      var mat = nyttMaterial();
+      var im = new T.InstancedMesh(enhetsgeometri(form === "ellipsoid" ? "sphere" : form), mat, antal);
+      im.userData.vpId = id;
+      var ps = lista(pos), fs = lista(farger);
+      var m = new T.Matrix4(), c = new T.Color();
+      var lada = new T.Box3(), v = new T.Vector3();
+      var halv = new T.Vector3(sx / 2, sy / 2, sz / 2);
+      var forskjut = (form === "cylinder" || form === "cone" || form === "pyramid") ? sx / 2 : 0;
+      for (var i = 0; i < antal; i++) {
+        m.makeScale(sx, sy, sz);
+        m.setPosition(ps[i * 3] - forskjut, ps[i * 3 + 1], ps[i * 3 + 2]);
+        im.setMatrixAt(i, m);
+        v.set(ps[i * 3], ps[i * 3 + 1], ps[i * 3 + 2]);
+        lada.expandByPoint(v.clone().add(halv)); lada.expandByPoint(v.clone().sub(halv));
+        if (fs.length >= (i + 1) * 3) im.setColorAt(i, c.setRGB(fs[i * 3], fs[i * 3 + 1], fs[i * 3 + 2]));
+      }
+      if (!fs.length) im.setColorAt(0, c.setRGB(1, 1, 1));
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      p.kropp = im; p.material = mat; p.instLada = lada;
+      p.instStorlek = [sx, sy, sz]; p.forskjut = forskjut;
+      p.rot.add(im);
+      p.farg = [1, 1, 1];
+      vpSattFarg(p);
+    },
+    instance_pos: function (id, i, x, y, z) {
+      var T = window.THREE, p = hamta(id), m = new T.Matrix4();
+      m.makeScale(p.instStorlek[0], p.instStorlek[1], p.instStorlek[2]);
+      m.setPosition(x - p.forskjut, y, z);
+      p.kropp.setMatrixAt(i, m);
+      p.kropp.instanceMatrix.needsUpdate = true;
+      p.instLada.expandByPoint(new T.Vector3(x, y, z));
+    },
+    instance_color: function (id, i, r, g, b) {
+      var p = hamta(id);
+      p.kropp.setColorAt(i, new window.THREE.Color(r, g, b));
+      p.kropp.instanceColor.needsUpdate = true;
+    },
+
+    image: function (id, url, ram) {
+      var T = window.THREE, p = hamta(id);
+      var mat = p.kropp.material;
+      if (p.ram) { p.kropp.remove(p.ram); p.ram = null; }
+      if (ram) {
+        var r = new T.Mesh(enhetsgeometri("plane"), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide }));
+        r.scale.set(1.04, 1.06, 1); r.position.z = -0.03; r.userData.bild = true; r.userData.vpId = id;
+        p.kropp.add(r); p.ram = r;
+      }
+      if (!url) return;
+      new T.TextureLoader().load(url, function (textur) {
+        if ("colorSpace" in textur && T.SRGBColorSpace) textur.colorSpace = T.SRGBColorSpace;
+        else if (T.sRGBEncoding) textur.encoding = T.sRGBEncoding;
+        if (mat.map) mat.map.dispose();
+        mat.map = textur;
+        mat.needsUpdate = true;
+      });
+    },
+
+    grid: function (id, storlek, steg, r, g, b) {
+      var T = window.THREE, p = hamta(id);
+      if (p.kropp) { p.rot.remove(p.kropp); p.kropp.geometry.dispose(); }
+      var n = Math.max(1, Math.round(storlek / steg)), halv = n * steg / 2, pkt = [];
+      for (var i = 0; i <= n; i++) {
+        var t = -halv + i * steg;
+        pkt.push(t, 0, -halv, t, 0, halv, -halv, 0, t, halv, 0, t);
+      }
+      var geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.Float32BufferAttribute(pkt, 3));
+      p.kropp = new T.LineSegments(geo, new T.LineBasicMaterial({ color: new T.Color(r, g, b), transparent: true, opacity: 0.5 }));
+      p.kropp.userData.vpId = id;
+      p.rot.add(p.kropp);
+    },
+
+    compound: function (id, ids) {
+      var T = window.THREE, p = hamta(id);
+      var delar = Array.from(lista(ids)).map(hamta);
+      tre.scen.updateMatrixWorld(true);
+      var lada = new T.Box3();
+      delar.forEach(function (d) { lada.expandByObject(d.rot); });
+      var mitt = new T.Vector3(), storlek = new T.Vector3();
+      lada.getCenter(mitt); lada.getSize(storlek);
+      p.rot.position.copy(mitt);
+      p.rot.updateMatrixWorld(true);
+      delar.forEach(function (d) {
+        p.rot.attach(d.rot);
+        d.ingarI = id;
+      });
+      p.ursprung = [Math.max(storlek.x, 1e-9), Math.max(storlek.y, 1e-9), Math.max(storlek.z, 1e-9)];
+      return [mitt.x, mitt.y, mitt.z, storlek.x, storlek.y, storlek.z];
+    },
+
+    world: function (id) {
+      var T = window.THREE, p = hamta(id);
+      p.rot.updateWorldMatrix(true, false);
+      var v = new T.Vector3(); p.rot.getWorldPosition(v);
+      return [v.x, v.y, v.z];
+    },
+    matrix: function (id, varld) {
+      var p = hamta(id);
+      p.rot.updateWorldMatrix(true, false);
+      var e = (varld ? p.rot.matrixWorld : p.rot.matrix).elements;   // kolumnvis
+      return [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14], e[3], e[7], e[11], e[15]];
+    },
+
+    camera: function () {
+      var f = framriktning();
+      var p = tre.kamera ? tre.kamera.position : { x: 0, y: 0, z: 0 };
+      return [kam.mitt.x, kam.mitt.y, kam.mitt.z, f.x, f.y, f.z, kam.d, kam.fov, p.x, p.y, p.z];
+    },
+    set_camera: function (cx, cy, cz, fx, fy, fz, d) {
+      sattKamera({ x: cx, y: cy, z: cz }, (fx || fy || fz) ? { x: fx, y: fy, z: fz } : null, d);
+      sparaStartlage();
+    },
+    set_fov: function (r) { kam.fov = Math.max(0.05, Math.min(3, r)); placeraKamera(); },
+    autoscale: function (pa) { vp.autoskala = !!pa; },
+    user_controls: function (spin, zoom, pan) { kam.spin = !!spin; kam.zoom = !!zoom; kam.pan = !!pan; },
+    follow: function (id) { vp.folj = id || 0; },
+    background: function (r, g, b) { if (tre.scen) tre.scen.background = new window.THREE.Color(r, g, b); },
+    title: function (text) {
+      if (!vp.rubrik || vp.rubrik.parentNode !== scenruta) vp.rubrik = textRuta("vp-rubrik");
+      vp.rubrik.innerHTML = vpHtml(text); vp.rubrik.hidden = !text;
+    },
+    caption: function (text) {
+      if (!vp.bildtext || vp.bildtext.parentNode !== scenruta) vp.bildtext = textRuta("vp-bildtext");
+      vp.bildtext.innerHTML = vpHtml(text); vp.bildtext.hidden = !text;
+    },
+    reset_view: function () { aterstallVy(); },
+    lights_clear: function () {
+      (vp.standardljus || []).forEach(function (l) { if (l.parent) l.parent.remove(l); });
+      vp.standardljus = [];
+      Object.keys(vp.obj).forEach(function (id) { if (vp.obj[id].typ === "light") window._labbVp.remove(+id); });
+    },
+    light: function (id, slag, x, y, z, r, g, b) {
+      var T = window.THREE, p = vp.obj[id];
+      if (!p) {
+        var l = slag === "local" ? new T.PointLight(0xffffff, 1, 0, 0) : new T.DirectionalLight(0xffffff, 1);
+        p = vpPost(id, "light", null);
+        p.ljus = l;
+        p.rot.add(l);
+        if (l.target) { p.rot.add(l.target); l.target.position.set(0, 0, 0); }
+      }
+      p.ljus.color.setRGB(r, g, b);
+      p.ljus.intensity = 1;
+      if (slag === "local") p.rot.position.set(x, y, z);
+      else { p.rot.position.set(0, 0, 0); p.ljus.position.set(x, y, z); }
+    },
+    ambient: function (r, g, b) {
+      if (!vp.grundljus) return;
+      vp.grundljus.color.setRGB(r, g, b);
+      vp.grundljus.intensity = 1;
+    },
+    fullscreen: helskarm,
+
+    bind_dispatch: function (fn) { vp.skicka = fn; },
+    listen: function (typ, pa) { vp.lyssnar[typ] = !!pa; if (/^key/.test(typ) && pa) vp.programTangenter = true; },
+    use_keys: function () { vp.programTangenter = true; },
+    keys_down: function () { return Object.keys(vp.nere); },
+    mouse: function () { return vpMus(); },
+
+    every_frame: function (fn) { tre.callback = fn; },
+    stop: stoppaScen,
+    /* rate() och sleep() väntar här. Första väntan i en körning anmäls till
+       Stoppa-knappen och ligger kvar tills körningen är slut, så att
+       knappen går att trycka på (och inte blinkar) under en animation. */
+    wait: function (ms) {
+      if (!vp.vantan) {
+        vp.vantan = { timer: null, klar: null };
+        vp.vantanSlut = registreraVantan(function () {
+          var v = vp.vantan;
+          vp.vantan = null; vp.vantanSlut = null;
+          if (v && v.klar) { clearTimeout(v.timer); var k = v.klar; v.klar = null; k(); }
+        });
+      }
+      var v = vp.vantan;
+      return new Promise(function (klar) {
+        v.klar = klar;
+        v.timer = setTimeout(function () { if (v.klar === klar) v.klar = null; klar(); }, ms || 0);
+      });
+    },
+    stl: function (namn) {
+      var r = vpStl();
+      sparaTillDatorn(r.blob, namn || "scen.stl");
+      return r.antal;
+    },
+    count: function () { return Object.keys(vp.obj).length; }
+  };
+  window._pythoVp = vp;
+  /* <</MOTOR>> */
 
   function markeraSteg(index) {
     var steg = sparEl.querySelectorAll(".steg");
@@ -4035,7 +4401,7 @@ window.PYTHONLAB_START = function (SPRAK) {
       var f = arbetsyta[n];
       if (f.andrad) return;
       if (f.kurs) f.kod = STARTKOD;
-      else if (n === DEV_DEMO) f.kod = SPRAK.ui.scene_demo;
+      else if (n === DEV_DEMO) f.kod = SPRAK.ui.vpython_demo;
       else if (f.kapitel !== null && LEKTIONER[f.kapitel] &&
                LEKTIONER[f.kapitel].fil === n) {
         f.kod = LEKTIONER[f.kapitel].kod;
@@ -4107,6 +4473,7 @@ window.PYTHONLAB_START = function (SPRAK) {
       tx.objectStore(LAGER.butik).put(
         { format: LAGER.format, filer: rena, aktiv: aktivFil, dev: devlage,
           devfiler: devfilerSkapade,
+          vpdemo: vpDemoSkapad,
           sparad: Date.now(), version: window.PYTHONLABBET_VERSION },
         LAGER.nyckel);
       // Vänta tills skrivningen är klar — vid flikbyte läser nästa flik
@@ -4143,6 +4510,16 @@ window.PYTHONLAB_START = function (SPRAK) {
         arbetsyta[n] = Object.assign({ filhandtag: null }, data.filer[n]);
       });
       devfilerSkapade = !!data.devfiler;
+      vpDemoSkapad = !!data.vpdemo;
+      // 3D-modulen byttes mot vpython i 2.1. Gamla 3D-filer som ingen har
+      // ändrat tas bort; ändrade får vara kvar, de är någons arbete.
+      ["scene_demo.py", "kap19_tre_dimensioner.py", "kap20_varlden.py",
+       "ch19_three_dimensions.py", "ch20_world.py"].forEach(function (gammal) {
+        if (arbetsyta[gammal] && !arbetsyta[gammal].andrad) {
+          delete arbetsyta[gammal];
+          if (data.aktiv === gammal) data.aktiv = null;
+        }
+      });
       // Namnbytet måste ske FÖRE normaliseringen: den avgör tillhörighet
       // utifrån namnet, och skulle annars stämpla startfilen som en
       // utvecklarfil bara för att den heter något gammalt.
@@ -5999,6 +6376,7 @@ if not getattr(_sympy.plot, '_labb', False):
 
   async function kor() {
     if (!pyodide || arKorning()) return;
+    vp.korning++;           // nästa 3D-objekt startar en ny scen
     korKnapp.disabled = true;
     lasGranssnitt(true);
     rensaKonsol();
@@ -6402,18 +6780,20 @@ if not getattr(_sympy.plot, '_labb', False):
   var devlage = false;
   var devToggle = document.getElementById("dev-toggle");
   var DEV_HUVUD = "main.py";
-  var DEV_DEMO = "scene_demo.py";
+  var DEV_DEMO = "vpython_demo.py";
   var devfilerSkapade = false;
+  var vpDemoSkapad = false;
 
   /* Första gången utvecklarläget öppnas läggs två filer in: en tom att
-     börja i, och en som beskriver scene-modulen. Skapas bara en gång —
+     börja i, och en som visar 3D-modulen vpython. Skapas bara en gång —
      tar man bort dem kommer de inte tillbaka. */
   function forberedUtvecklarfiler() {
     sakerstallFil(DEV_HUVUD, "", null, true).varld = "dev";
-    if (!devfilerSkapade) {
+    if (!devfilerSkapade || !vpDemoSkapad) {
       devfilerSkapade = true;
+      vpDemoSkapad = true;
       if (!arbetsyta[DEV_DEMO]) {
-        sakerstallFil(DEV_DEMO, SPRAK.ui.scene_demo, null, true).varld = "dev";
+        sakerstallFil(DEV_DEMO, SPRAK.ui.vpython_demo, null, true).varld = "dev";
       }
       sparaSnart();
     }
@@ -6551,6 +6931,7 @@ if not getattr(_sympy.plot, '_labb', False):
     } catch (e) {
       skriv(((e && e.message) || String(e)).trim() + "\n", "fel");
     } finally {
+      if (vp.vantanSlut) { vp.vantanSlut(); vp.vantan = null; vp.vantanSlut = null; }
       if (egenKorning) { try { await synkaDatafiler(); } catch (e) { /* */ } }
       if (egenKorning) sattKorLage(false);
     }
@@ -6980,6 +7361,13 @@ async def _labb_vanta(loften):
         _labb['sist'] = _time.time()
 
 
+async def _labb_kanske(varde):
+    """Väntar in varde om det går att vänta på, annars kommer det tillbaka."""
+    if hasattr(varde, '__await__'):
+        return await varde
+    return varde
+
+
 async def _labb_kontroll():
     """Vakt som körs först i varje varv av varje loop.
 
@@ -7213,12 +7601,16 @@ def _labb_trad(kallkod, vakt=True):
             if isinstance(barn, ast.Call):
                 if isinstance(barn.func, ast.Name):
                     namn.add(barn.func.id)
-                elif isinstance(barn.func, ast.Attribute):
+                elif isinstance(barn.func, ast.Attribute) and barn.func.attr != 'sleep':
                     namn.add(barn.func.attr)
         return namn
 
     vantar = {'input', 'fetch_json', 'fetch_text', 'fetch_csv',
               'open_file', 'open_csv', 'open_json'}
+    # rate, sleep och waitfor (vpython) väntar bara när de är asynkrona.
+    # time.sleep(1) får vara som den är, så bara sleep(...) utan punkt.
+    kanske = {'rate', 'sleep', 'waitfor'}
+    vantar |= kanske
     if vakt:
         vantar.add('_labb_kontroll')
     andrat = True
@@ -7239,6 +7631,14 @@ def _labb_trad(kallkod, vakt=True):
 
         def visit_Call(self, nod):
             self.generic_visit(nod)
+            namn = nod.func.id if isinstance(nod.func, ast.Name) else (
+                nod.func.attr if isinstance(nod.func, ast.Attribute) else None)
+            if namn in kanske:
+                if isinstance(nod.func, ast.Attribute) and namn == 'sleep':
+                    return nod
+                omslag = ast.Call(func=ast.Name(id='_labb_kanske', ctx=ast.Load()),
+                                  args=[nod], keywords=[])
+                return ast.copy_location(ast.Await(value=omslag), nod)
             if isinstance(nod.func, ast.Name) and nod.func.id in vantar:
                 return ast.copy_location(ast.Await(value=nod), nod)
             if isinstance(nod.func, ast.Attribute) and nod.func.attr in vantar:
@@ -7254,324 +7654,6 @@ def _labb_trad(kallkod, vakt=True):
 import sys as _sys
 import types as _types
 
-_scen_modul = _types.ModuleType('scene')
-_bro = js.window._labbScen
-
-
-def _kolla():
-    if not _bro.loaded():
-        raise RuntimeError(_T['ingen_3d'])
-
-
-def _starta():
-    _kolla()
-    global _aktiv_callback
-    if _aktiv_callback is not None:
-        try:
-            _aktiv_callback.destroy()
-        except Exception:
-            pass
-        _aktiv_callback = None
-    _bro.start()
-
-
-def _kub(x=0, y=0, z=0, size=1, color='#ffc94a'):
-    _kolla()
-    return _bro.cube(x, y, z, size, color)
-
-
-def _lada(x=0, y=0, z=0, width=1, height=1, depth=1, color='#ffc94a'):
-    _kolla()
-    return _bro.box(x, y, z, width, height, depth, color)
-
-
-def _klot(x=0, y=0, z=0, radius=0.5, color='#6ee7b7'):
-    _kolla()
-    return _bro.sphere(x, y, z, radius, color)
-
-
-def _cylinder(x=0, y=0, z=0, radius=0.5, height=1, color='#8fb4ff'):
-    _kolla()
-    return _bro.cylinder(x, y, z, radius, height, color)
-
-
-def _kon(x=0, y=0, z=0, radius=0.5, height=1, color='#ff7d6b'):
-    _kolla()
-    return _bro.cone(x, y, z, radius, height, color)
-
-
-_scen_modul.start = _starta
-_scen_modul.cube = _kub
-_scen_modul.box = _lada
-_scen_modul.sphere = _klot
-_scen_modul.cylinder = _cylinder
-_scen_modul.cone = _kon
-
-
-def _modellbyggare(name, default_color):
-    def bygg(x=0, y=0, z=0, color=None, size=1):
-        _kolla()
-        return getattr(_bro, name)(x, y, z, color if color else default_color, size)
-    bygg.__name__ = name
-    return bygg
-
-
-for _namn, _standard in [
-    ('car', '#ff7d6b'),
-    ('truck', '#8fb4ff'),
-    ('plane', '#dfe8fa'),
-    ('rocket', '#e8f0ff'),
-    ('dog', '#c98b4a'),
-    ('bird', '#6ee7b7'),
-    ('fish', '#ffc94a'),
-    ('house', '#ffc94a'),
-    ('skyscraper', '#3d5a8a'),
-    ('tower', '#dfe8fa'),
-    ('tree', '#4f9e6a'),
-]:
-    setattr(_scen_modul, _namn, _modellbyggare(_namn, _standard))
-
-
-def _mark(size=30, color='#1b3255'):
-    _kolla()
-    return _bro.ground(size, color)
-
-
-def _stapel(x=0, z=0, height=1, color='#ffc94a', width=0.4):
-    _kolla()
-    return _bro.bar(x, z, height, color, width)
-
-
-def _panel(x=0, y=2, z=0, width=4, height=2.5, image=None, color='#dfe8fa'):
-    _kolla()
-    return _bro.panel(x, y, z, width, height, image, color)
-
-
-def _markor(x=0, y=0, z=0, color='#ff7d6b', size=1):
-    _kolla()
-    return _bro.marker(x, y, z, color, size)
-
-
-def _linje(x1, y1, z1, x2, y2, z2, color='#8fb4ff', thickness=0.05):
-    _kolla()
-    return _bro.line(x1, y1, z1, x2, y2, z2, color, thickness)
-
-
-def _moln(x=0, y=6, z=0, size=1, color='#dfe8fa'):
-    _kolla()
-    return _bro.cloud(x, y, z, size, color)
-
-
-def _sol(x=0, y=10, z=0, radius=1, color='#ffc94a'):
-    _kolla()
-    return _bro.sun(x, y, z, radius, color)
-
-
-def _ljus_figur(figure):
-    """Färgar om en figure till mörk text på vitt, så den syns som en sign."""
-    MORK = '#1a2740'
-    GRA = '#5b6b85'
-    figure.patch.set_facecolor('white')
-    for text in figure.texts:
-        text.set_color(MORK)
-    for panel in figure.axes:
-        panel.set_facecolor('white')
-        for edge in panel.spines.values():
-            edge.set_color(GRA)
-        panel.tick_params(colors=GRA)
-        panel.xaxis.label.set_color(MORK)
-        panel.yaxis.label.set_color(MORK)
-        panel.title.set_color(MORK)
-        for text in panel.texts:
-            text.set_color(MORK)
-        panel.grid(color='#dfe4ee')
-        legend = panel.get_legend()
-        if legend is not None:
-            legend.get_frame().set_facecolor('white')
-            legend.get_frame().set_edgecolor(GRA)
-            for text in legend.get_texts():
-                text.set_color(MORK)
-
-
-def _diagram_till_bild(figure=None, width_px=2000, light=True):
-    """Renderar en matplotlib-figure till en image som three.js kan använda."""
-    import base64
-    import io
-    import matplotlib.pyplot as plt
-    if figure is None:
-        figure = plt.gcf()
-    if light:
-        _ljus_figur(figure)
-    buffer = io.BytesIO()
-    figure.savefig(buffer, format='png',
-                  dpi=width_px / max(1.0, figure.get_figwidth()),
-                  bbox_inches='tight', pad_inches=0.28,
-                  facecolor=figure.get_facecolor())
-    code = base64.b64encode(buffer.getvalue()).decode()
-    return 'data:image/png;base64,' + code
-
-
-def _diagramskarm(x=0, y=6, z=0, width=12, height=6.5, figure=None, light=True,
-                  tilt=0.0, turn=0.0, stand=True, face_camera=False):
-    """Visar ett diagram på en TV-liknande skärm i 3D-scenen.
-
-    turn anges i grader: positivt vrider skärmens framsida åt höger.
-    """
-    _kolla()
-    import math as _math
-    import matplotlib.pyplot as plt
-    image = _diagram_till_bild(figure, light=light)
-    plt.close(figure if figure is not None else plt.gcf())
-    tv = _bro.screen(x, y, z, width, height, image, stand)
-    if tilt or turn:
-        tv.rotate(tilt, _math.radians(turn), 0)
-    if face_camera:
-        tv.face_camera()
-    return tv
-
-
-def _diagrampanel(x=0, y=3, z=0, width=6, height=3.4, figure=None, light=True, tilt=0.0):
-    """Sätter upp ett diagram som en platt sign i 3D-scenen."""
-    _kolla()
-    import matplotlib.pyplot as plt
-    image = _diagram_till_bild(figure, light=light)
-    plt.close(figure if figure is not None else plt.gcf())
-    sign = _bro.panel(x, y, z, width, height, image, '#ffffff')
-    if tilt:
-        sign.rotate(tilt, 0, 0)
-    return sign
-
-
-_scen_modul.ground = _mark
-_scen_modul.bar = _stapel
-_scen_modul.panel = _panel
-_scen_modul.marker = _markor
-_scen_modul.line = _linje
-_scen_modul.cloud = _moln
-_scen_modul.sun = _sol
-def _kontur(points, color='#8fb4ff', thickness=0.08, y=0.06, closed=True):
-    """Ritar en linje genom en lista av (x, z)-points."""
-    _kolla()
-    return _bro.outline([list(p) for p in points], color, thickness, y, closed)
-
-
-# Sveriges gräns och kustlinje, kraftigt förenklad. (latitud, longitud)
-SVERIGE = [
-    (69.06, 20.55), (68.90, 21.60), (68.35, 22.35), (67.90, 23.30),
-    (67.30, 23.60), (66.55, 23.90), (65.90, 24.15), (65.70, 23.10),
-    (65.55, 22.15), (65.05, 21.55), (64.55, 21.25), (64.00, 20.95),
-    (63.55, 19.90), (63.15, 19.05), (62.65, 18.05), (62.15, 17.55),
-    (61.40, 17.35), (60.70, 17.45), (60.35, 18.55), (59.75, 19.00),
-    (59.35, 18.35), (58.85, 17.55), (58.65, 16.95), (58.10, 16.85),
-    (57.45, 16.65), (56.75, 16.45), (56.15, 15.85), (56.05, 14.75),
-    (55.60, 14.35), (55.35, 13.35), (55.55, 12.90), (56.05, 12.55),
-    (56.65, 12.60), (57.20, 12.25), (57.70, 11.85), (58.25, 11.45),
-    (58.90, 11.15), (59.10, 11.45), (59.65, 11.75), (60.20, 12.55),
-    (60.90, 12.55), (61.55, 12.25), (62.25, 12.15), (62.90, 12.05),
-    (63.55, 12.55), (64.05, 13.95), (64.55, 14.15), (65.10, 14.55),
-    (65.60, 15.45), (66.15, 15.55), (66.60, 16.45), (67.20, 16.15),
-    (67.60, 17.35), (68.05, 18.15), (68.45, 18.15), (68.70, 19.55),
-]
-
-GOTLAND = [
-    (57.95, 18.85), (57.75, 19.05), (57.40, 18.90), (57.00, 18.35),
-    (56.90, 18.15), (57.25, 18.10), (57.60, 18.25), (57.90, 18.55),
-]
-
-OLAND = [
-    (57.37, 17.10), (57.05, 17.05), (56.55, 16.65), (56.20, 16.40),
-    (56.30, 16.30), (56.75, 16.55), (57.15, 16.85), (57.40, 16.95),
-]
-
-
-def _sverige(to_scene, color='#7fa4dd', thickness=0.11, y=0.08, islands=True):
-    """Ritar Sveriges kontur. to_scene(lat, lon) ska ge (x, z)."""
-    _kolla()
-    drawn = [_kontur([to_scene(la, lo) for la, lo in SVERIGE],
-                      color=color, thickness=thickness, y=y)]
-    if islands:
-        for ö in (GOTLAND, OLAND):
-            drawn.append(_kontur([to_scene(la, lo) for la, lo in ö],
-                                  color=color, thickness=thickness * 0.8, y=y))
-    return drawn
-
-
-def _i_polygon(lat, lon, polygon):
-    """Ray casting: räknar hur många gånger en stråle korsar kanten."""
-    inne = False
-    n = len(polygon)
-    j = n - 1
-    for i in range(n):
-        la_i, lo_i = polygon[i]
-        la_j, lo_j = polygon[j]
-        if (lo_i > lon) != (lo_j > lon):
-            skarning = (la_j - la_i) * (lon - lo_i) / (lo_j - lo_i) + la_i
-            if lat < skarning:
-                inne = not inne
-        j = i
-    return inne
-
-
-def _i_sverige(lat, lon, with_islands=True):
-    """Ligger punkten innanför Sveriges kontur?"""
-    if _i_polygon(lat, lon, SVERIGE):
-        return True
-    if with_islands:
-        return _i_polygon(lat, lon, GOTLAND) or _i_polygon(lat, lon, OLAND)
-    return False
-
-
-_scen_modul.outline = _kontur
-_scen_modul.sweden = _sverige
-_scen_modul.in_sweden = _i_sverige
-_scen_modul.SWEDEN = SVERIGE
-_scen_modul.chart_panel = _diagrampanel
-_scen_modul.chart_screen = _diagramskarm
-_scen_modul.screen = lambda x=0, y=6, z=0, width=12, height=6.5, image=None, stand=True: (
-    _bro.screen(x, y, z, width, height, image, stand))
-_scen_modul.chart_to_image = _diagram_till_bild
-_scen_modul.reset = lambda: _bro.reset()
-_scen_modul.look_at = lambda x=0, y=0, z=0: _bro.look_at(x, y, z)
-_scen_modul.move_camera = lambda framat=0, isidled=0, upp=0: (
-    _bro.move_camera(framat, isidled, upp))
-_scen_modul.fullscreen = lambda: _bro.fullscreen()
-
-from pyodide.ffi import create_proxy as _create_proxy
-
-_aktiv_callback = None
-
-
-def _varje_bildruta(fn):
-    """Python-funktioner måste få ett bestående omslag för att kunna
-    anropas av JavaScript efter att anropet är slut."""
-    global _aktiv_callback
-    gammal = _aktiv_callback
-    _aktiv_callback = _create_proxy(fn)
-    _bro.every_frame(_aktiv_callback)
-    if gammal is not None:
-        try:
-            gammal.destroy()
-        except Exception:
-            pass
-
-
-def _stoppa():
-    global _aktiv_callback
-    _bro.stop()
-    if _aktiv_callback is not None:
-        try:
-            _aktiv_callback.destroy()
-        except Exception:
-            pass
-        _aktiv_callback = None
-
-
-_scen_modul.every_frame = _varje_bildruta
-_scen_modul.stop = _stoppa
-_scen_modul.camera = lambda x=0, y=2.5, z=7: _bro.camera(x, y, z)
-_scen_modul.background = lambda color: _bro.background(color)
-_sys.modules['scene'] = _scen_modul
-
 # ---- modulen "data": hämta öppna dataset över nätet ----
 _data_modul = _types.ModuleType('data')
 
@@ -7586,7 +7668,7 @@ async def _hamta_text(url):
         if js.window._labbStopp:
             raise KeyboardInterrupt(_T['avbrot_hamtning']) from None
         raise RuntimeError(
-            _T['cors'].replace('{url}', str(url)).replace('{error}', str(error))
+            _T['cors'].replace('{url}', str(url)).replace('{fel}', str(error))
         ) from None
     finally:
         control.klar()
@@ -7726,6 +7808,8 @@ _data_modul.open_json = _oppna_json
 _data_modul.list_files = _lista_filer
 _sys.modules['data'] = _data_modul
 `);
+    // Modulen vpython (3D) ligger i en egen skriptruta längst ner i filen.
+    pyodide.runPython(document.getElementById("py-vpython").textContent);
 
     /* urllib.request öppnar ett uttag (socket), som inte finns i en
        webbläsare: urlopen() dör med "unknown url type". pyodide-http
@@ -7856,6 +7940,2304 @@ _sys.modules['data'] = _data_modul
           function () { starta(bas); });     // saknas översättningen: kör basspråket
   }, function () { misslyckades(BAS); });
 })();
+</script>
+<script type="text/plain" id="py-vpython">
+# ---- modulen vpython: 3D-grafik med vektorer ----
+# Samma API som VPython (vpython.org), så att koden fungerar även utanför
+# Pytho. Ritningen görs av Pythos egen three.js-motor (window._labbVp).
+# Pytho lägger till några saker som VPython saknar; de står samlade under
+# rubriken PYTHO-TILLÄGG längre ner.
+
+import math as _m
+import time as _vtid
+import random as _slump
+import inspect as _insp
+import types as _vtyper
+import sys as _vsys
+import asyncio as _vasync
+import js as _js
+from pyodide.ffi import create_proxy as _vp_proxy, to_js as _vp_js
+
+_vp = _js.window._labbVp
+
+
+def _vp_lista(x):
+    return _vp_js(list(x))
+
+
+# ================================================================ VEKTORER
+class vector:
+    """En vektor i rummet: tre tal, x, y och z, som man kan räkna med."""
+
+    __slots__ = ('_x', '_y', '_z', '_agare')
+
+    def __init__(self, x=0.0, y=0.0, z=0.0):
+        if isinstance(x, vector):
+            x, y, z = x._x, x._y, x._z
+        elif isinstance(x, (tuple, list)):
+            delar = list(x) + [0.0, 0.0, 0.0]
+            x, y, z = delar[0], delar[1], delar[2]
+        self._x = float(x)
+        self._y = float(y)
+        self._z = float(z)
+        self._agare = None
+
+    # Ett objekts pos, axis med flera är "levande": ändrar man ball.pos.x
+    # flyttas kulan. Vektorn vet då vem den tillhör.
+    def _andrad(self):
+        if self._agare is not None:
+            objekt, namn = self._agare
+            setattr(objekt, namn, vector(self._x, self._y, self._z))
+
+    @property
+    def x(self):
+        return self._x
+
+    @x.setter
+    def x(self, v):
+        self._x = float(v)
+        self._andrad()
+
+    @property
+    def y(self):
+        return self._y
+
+    @y.setter
+    def y(self, v):
+        self._y = float(v)
+        self._andrad()
+
+    @property
+    def z(self):
+        return self._z
+
+    @z.setter
+    def z(self, v):
+        self._z = float(v)
+        self._andrad()
+
+    def __add__(self, o):
+        if isinstance(o, vector):
+            return vector(self._x + o._x, self._y + o._y, self._z + o._z)
+        if o == 0:
+            return vector(self)
+        return NotImplemented
+
+    def __radd__(self, o):
+        if o == 0:                      # så att sum() av vektorer fungerar
+            return vector(self)
+        return self.__add__(o)
+
+    def __sub__(self, o):
+        if isinstance(o, vector):
+            return vector(self._x - o._x, self._y - o._y, self._z - o._z)
+        return NotImplemented
+
+    def __mul__(self, k):
+        if isinstance(k, vector):
+            raise TypeError(_T.get('vp_vektor_ganger', 'vector * vector: use dot(a, b) or cross(a, b)'))
+        return vector(self._x * k, self._y * k, self._z * k)
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, k):
+        return vector(self._x / k, self._y / k, self._z / k)
+
+    def __neg__(self):
+        return vector(-self._x, -self._y, -self._z)
+
+    def __pos__(self):
+        return vector(self)
+
+    def __eq__(self, o):
+        return isinstance(o, vector) and self._x == o._x and self._y == o._y and self._z == o._z
+
+    def __ne__(self, o):
+        return not self.__eq__(o)
+
+    __hash__ = None
+
+    def __iter__(self):
+        return iter((self._x, self._y, self._z))
+
+    def __getitem__(self, i):
+        return (self._x, self._y, self._z)[i]
+
+    def __len__(self):
+        return 3
+
+    def __repr__(self):
+        def tal(v):
+            return ('%.6g' % v)
+        return '<' + tal(self._x) + ', ' + tal(self._y) + ', ' + tal(self._z) + '>'
+
+    __str__ = __repr__
+
+    @property
+    def mag(self):
+        return _m.sqrt(self._x * self._x + self._y * self._y + self._z * self._z)
+
+    @mag.setter
+    def mag(self, langd):
+        h = self.hat
+        self._x, self._y, self._z = h._x * langd, h._y * langd, h._z * langd
+        self._andrad()
+
+    @property
+    def mag2(self):
+        return self._x * self._x + self._y * self._y + self._z * self._z
+
+    @property
+    def hat(self):
+        langd = self.mag
+        if langd == 0:
+            return vector(0, 0, 0)
+        return vector(self._x / langd, self._y / langd, self._z / langd)
+
+    @hat.setter
+    def hat(self, riktning):
+        langd = self.mag
+        h = vector(riktning).hat
+        self._x, self._y, self._z = h._x * langd, h._y * langd, h._z * langd
+        self._andrad()
+
+    def norm(self):
+        return self.hat
+
+    def dot(self, o):
+        return self._x * o._x + self._y * o._y + self._z * o._z
+
+    def cross(self, o):
+        return vector(self._y * o._z - self._z * o._y,
+                      self._z * o._x - self._x * o._z,
+                      self._x * o._y - self._y * o._x)
+
+    def proj(self, o):
+        """Den del av vektorn som pekar längs o."""
+        h = o.hat
+        return h * self.dot(h)
+
+    def comp(self, o):
+        """Hur långt vektorn når längs o (ett tal)."""
+        return self.dot(o.hat)
+
+    def diff_angle(self, o):
+        n = self.mag * o.mag
+        if n == 0:
+            return 0.0
+        return _m.acos(max(-1.0, min(1.0, self.dot(o) / n)))
+
+    def rotate(self, angle=0.0, axis=None):
+        """Vrider vektorn angle radianer kring axis (Rodrigues formel)."""
+        if axis is None:
+            axis = vector(0, 0, 1)
+        k = vector(axis).hat
+        c, s = _m.cos(angle), _m.sin(angle)
+        return self * c + k.cross(self) * s + k * (k.dot(self) * (1 - c))
+
+    def equals(self, o):
+        return self == o
+
+    @property
+    def value(self):
+        return [self._x, self._y, self._z]
+
+    @value.setter
+    def value(self, v):
+        self._x, self._y, self._z = (float(t) for t in v)
+        self._andrad()
+
+    @staticmethod
+    def random():
+        return vector(_slump.uniform(-1, 1), _slump.uniform(-1, 1), _slump.uniform(-1, 1))
+
+
+vec = vector
+
+
+def mag(v):
+    return v.mag
+
+
+def mag2(v):
+    return v.mag2
+
+
+def norm(v):
+    return v.hat
+
+
+def hat(v):
+    return v.hat
+
+
+def dot(a, b):
+    return a.dot(b)
+
+
+def cross(a, b):
+    return a.cross(b)
+
+
+def proj(a, b):
+    return a.proj(b)
+
+
+def comp(a, b):
+    return a.comp(b)
+
+
+def diff_angle(a, b):
+    return a.diff_angle(b)
+
+
+def rotate(v, angle=0.0, axis=None):
+    return v.rotate(angle=angle, axis=axis)
+
+
+def _v(x, standard=None):
+    """Gör om det programmet gav till en vektor."""
+    if x is None:
+        return None if standard is None else vector(standard)
+    if isinstance(x, vector):
+        return vector(x)
+    if isinstance(x, (tuple, list)):
+        return vector(x)
+    try:
+        return vector(float(x[0]), float(x[1]), float(x[2]))
+    except Exception:
+        raise TypeError(_T.get('vp_inte_vektor', 'expected a vector, got {x}').replace('{x}', repr(x)))
+
+
+# ================================================================ FÄRGER
+def _farg(x):
+    """Färg som vektor (0–1). Pytho tillåter också '#ffc94a'."""
+    if x is None:
+        return None
+    if isinstance(x, str):
+        s = x.strip().lstrip('#')
+        if len(s) == 3:
+            s = ''.join(c * 2 for c in s)
+        if len(s) != 6:
+            raise ValueError(_T.get('vp_fargfel', 'cannot read the colour {x}').replace('{x}', x))
+        return vector(int(s[0:2], 16) / 255, int(s[2:4], 16) / 255, int(s[4:6], 16) / 255)
+    return _v(x)
+
+
+class _Farger:
+    @property
+    def red(self): return vector(1, 0, 0)
+    @property
+    def green(self): return vector(0, 1, 0)
+    @property
+    def blue(self): return vector(0, 0, 1)
+    @property
+    def yellow(self): return vector(1, 1, 0)
+    @property
+    def orange(self): return vector(1, 0.6, 0)
+    @property
+    def cyan(self): return vector(0, 1, 1)
+    @property
+    def magenta(self): return vector(1, 0, 1)
+    @property
+    def purple(self): return vector(0.4, 0.2, 0.6)
+    @property
+    def black(self): return vector(0, 0, 0)
+    @property
+    def white(self): return vector(1, 1, 1)
+
+    def gray(self, ljus=0.5):
+        return vector(ljus, ljus, ljus)
+
+    def hex(self, s):
+        """Pytho-tillägg: color.hex('#ffc94a')."""
+        return _farg(s)
+
+    def rgb_to_hsv(self, c):
+        import colorsys
+        return vector(*colorsys.rgb_to_hsv(c.x, c.y, c.z))
+
+    def hsv_to_rgb(self, c):
+        import colorsys
+        return vector(*colorsys.hsv_to_rgb(c.x, c.y, c.z))
+
+
+color = _Farger()
+
+
+# ================================================================ SCENEN
+_vstat = {'run': None, 'id': 0, 'objekt': {}, 'hand': {}, 'senaste': None, 'ljus': [],
+          'proxy': None, 'bild': None, 'rate': 0.0, 'kanter': False, 'nyckel': False}
+
+
+def _kolla_3d():
+    if not _vp.loaded():
+        raise RuntimeError(_T['ingen_3d'])
+
+
+def _sakerstall():
+    """Första 3D-anropet i varje körning startar en ny, tom scen."""
+    _kolla_3d()
+    if _vstat['run'] != _vp.run_id():
+        _vstat['run'] = _vp.run_id()
+        _vstat['objekt'] = {}
+        _vstat['hand'] = {}
+        _vstat['ljus'] = []
+        _vstat['senaste'] = None
+        _vstat['rate'] = 0.0
+        _vstat['nyckel'] = False
+        _vstat['kanter'] = _vstat.get('kanter_nasta', False)
+        _vstat['kanter_nasta'] = False
+        _vp.ensure()
+        if _vstat['proxy'] is None:
+            _vstat['proxy'] = _vp_proxy(_handelse)
+        _vp.bind_dispatch(_vstat['proxy'])
+        scene._nollstall()
+    else:
+        _vp.ensure()
+
+
+def _nytt_id():
+    _vstat['id'] += 1
+    return _vstat['id']
+
+
+# ================================================================ OBJEKTEN
+_GEMENSAMMA = ('pos', 'axis', 'up', 'size', 'color', 'opacity', 'visible', 'emissive',
+               'pickable', 'make_trail', 'trail_type', 'trail_color', 'trail_radius',
+               'interval', 'retain', 'parent', 'edges', 'edge_color')
+
+
+class _Objekt:
+    """Det som alla 3D-objekt har gemensamt."""
+
+    _typ = 'box'
+    _axel_ar_langd = True          # axis längd = size.x (låda, cylinder, kon …)
+    _standard_storlek = (1.0, 1.0, 1.0)
+
+    def __init__(self, **kw):
+        object.__setattr__(self, '_klar', False)
+        _sakerstall()
+        self._id = _nytt_id()
+        self._pos = vector(0, 0, 0)
+        self._axis = vector(1, 0, 0)
+        self._up = vector(0, 1, 0)
+        self._size = vector(*self._standard_storlek)
+        self._color = vector(1, 1, 1)
+        self._opacity = 1.0
+        self._visible = True
+        self._emissive = False
+        self._pickable = True
+        self._parent = None
+        self._edges = bool(_vstat['kanter'])
+        self._edge_color = None
+        self._spar = None
+        self._make_trail = False
+        self._trail_type = 'curve'
+        self._trail_color = None
+        self._trail_radius = 0.0
+        self._interval = 1
+        self._retain = -1
+        self._spar_rakna = 0
+        foralder = kw.pop('parent', None)
+        if foralder is not None:
+            self._parent = foralder
+        _vp.create(self._id, self._typ, foralder._id if foralder is not None else 0)
+        _vstat['objekt'][self._id] = self
+        self._forbered(kw)
+        if 'axis' in kw and 'size' not in kw and self._axel_ar_langd:
+            a = _v(kw['axis'])
+            if a.mag > 0:
+                self._size = vector(a.mag, self._size.y, self._size.z)
+        for namn in ('size', 'axis', 'up', 'pos'):
+            if namn in kw:
+                setattr(self, '_' + namn, _v(kw.pop(namn)))
+        if self._axel_ar_langd:
+            self._axis = self._axis.hat * self._size.x if self._axis.mag else vector(self._size.x, 0, 0)
+        rest = {}
+        for namn in list(kw):
+            if namn in ('length', 'height', 'width', 'radius', 'shaftwidth', 'headwidth',
+                        'headlength', 'round', 'thickness', 'coils'):
+                rest[namn] = kw.pop(namn)
+        object.__setattr__(self, '_klar', True)
+        for namn, varde in rest.items():
+            setattr(self, namn, varde)
+        sparning = kw.pop('make_trail', False)
+        for namn in ('trail_type', 'trail_color', 'trail_radius', 'interval', 'retain'):
+            if namn in kw:
+                setattr(self, '_' + namn, kw.pop(namn))
+        for namn, varde in kw.items():
+            if namn in ('texture', 'shininess', 'canvas', 'bumpmap'):
+                if namn == 'texture':
+                    _engangs('vp_textur')
+                continue
+            setattr(self, namn, varde)
+        self._skicka_farg()
+        if self._opacity != 1:
+            _vp.opacity(self._id, self._opacity)
+        if self._edges:
+            self._skicka_kanter()
+        self._uppdatera()
+        if sparning:
+            self.make_trail = True
+
+    def _forbered(self, kw):
+        """Typspecifika attribut läses här, före första formen."""
+        pass
+
+    # --- skicka till motorn ---
+    def _uppdatera(self):
+        if not self._klar:
+            return
+        s = self._size
+        _vp.form(self._id, self._pos._x, self._pos._y, self._pos._z,
+                 self._axis._x, self._axis._y, self._axis._z,
+                 self._up._x, self._up._y, self._up._z, s._x, s._y, s._z)
+
+    def _skicka_farg(self):
+        c = self._color
+        _vp.color(self._id, c._x, c._y, c._z)
+
+    def _skicka_kanter(self):
+        if self._edge_color is not None:
+            k = self._edge_color
+        else:
+            ljus = 0.299 * self._color.x + 0.587 * self._color.y + 0.114 * self._color.z
+            k = vector(0.08, 0.1, 0.16) if ljus > 0.45 else vector(0.85, 0.9, 1.0)
+        _vp.edges(self._id, self._edges, k.x, k.y, k.z)
+
+    def _bunden(self, namn, v):
+        v = vector(v)
+        v._agare = (self, namn)
+        return v
+
+    # --- läge och riktning ---
+    @property
+    def pos(self):
+        return self._bunden('pos', self._pos)
+
+    @pos.setter
+    def pos(self, v):
+        self._pos = _v(v)
+        self._uppdatera()
+        if self._make_trail:
+            self._sparpunkt()
+
+    @property
+    def axis(self):
+        return self._bunden('axis', self._axis)
+
+    @axis.setter
+    def axis(self, v):
+        v = _v(v)
+        if self._axel_ar_langd and v.mag > 0:
+            self._size = vector(v.mag, self._size.y, self._size.z)
+            self._axis = v
+        elif v.mag > 0:
+            self._axis = v
+        self._ny_axel()
+        self._uppdatera()
+
+    def _ny_axel(self):
+        pass
+
+    @property
+    def up(self):
+        return self._bunden('up', self._up)
+
+    @up.setter
+    def up(self, v):
+        self._up = _v(v)
+        self._uppdatera()
+
+    @property
+    def size(self):
+        return self._bunden('size', self._size)
+
+    @size.setter
+    def size(self, v):
+        self._size = _v(v)
+        if self._axel_ar_langd:
+            self._axis = self._axis.hat * self._size.x
+        self._ny_axel()
+        self._uppdatera()
+
+    @property
+    def length(self):
+        return self._size.x
+
+    @length.setter
+    def length(self, v):
+        self.size = vector(v, self._size.y, self._size.z)
+
+    @property
+    def height(self):
+        return self._size.y
+
+    @height.setter
+    def height(self, v):
+        self.size = vector(self._size.x, v, self._size.z)
+
+    @property
+    def width(self):
+        return self._size.z
+
+    @width.setter
+    def width(self, v):
+        self.size = vector(self._size.x, self._size.y, v)
+
+    # --- utseende ---
+    @property
+    def color(self):
+        return self._bunden('color', self._color)
+
+    @color.setter
+    def color(self, v):
+        self._color = _farg(v)
+        self._skicka_farg()
+        if self._edges and self._edge_color is None:
+            self._skicka_kanter()
+
+    @property
+    def red(self):
+        return self._color.x
+
+    @red.setter
+    def red(self, v):
+        self.color = vector(v, self._color.y, self._color.z)
+
+    @property
+    def green(self):
+        return self._color.y
+
+    @green.setter
+    def green(self, v):
+        self.color = vector(self._color.x, v, self._color.z)
+
+    @property
+    def blue(self):
+        return self._color.z
+
+    @blue.setter
+    def blue(self, v):
+        self.color = vector(self._color.x, self._color.y, v)
+
+    @property
+    def opacity(self):
+        return self._opacity
+
+    @opacity.setter
+    def opacity(self, v):
+        self._opacity = max(0.0, min(1.0, float(v)))
+        _vp.opacity(self._id, self._opacity)
+
+    @property
+    def visible(self):
+        return self._visible
+
+    @visible.setter
+    def visible(self, v):
+        self._visible = bool(v)
+        _vp.visible(self._id, self._visible)
+
+    @property
+    def emissive(self):
+        return self._emissive
+
+    @emissive.setter
+    def emissive(self, v):
+        self._emissive = bool(v)
+        _vp.emissive(self._id, self._emissive)
+
+    @property
+    def pickable(self):
+        return self._pickable
+
+    @pickable.setter
+    def pickable(self, v):
+        self._pickable = bool(v)
+        _vp.pickable(self._id, self._pickable)
+
+    @property
+    def edges(self):
+        """Pytho-tillägg: tunna kantlinjer, som i ett CAD-program."""
+        return self._edges
+
+    @edges.setter
+    def edges(self, v):
+        self._edges = bool(v)
+        self._skicka_kanter()
+
+    @property
+    def edge_color(self):
+        return self._edge_color
+
+    @edge_color.setter
+    def edge_color(self, v):
+        self._edge_color = _farg(v)
+        self._skicka_kanter()
+
+    # --- hierarki (Pytho-tillägg) ---
+    @property
+    def parent(self):
+        return self._parent
+
+    @parent.setter
+    def parent(self, ny):
+        lokal = _vp.parent(self._id, ny._id if ny is not None else 0, True).to_py()
+        self._parent = ny
+        self._satt_lokalt(lokal)
+
+    def _satt_lokalt(self, t):
+        """Läge och riktning relativt föräldern, från motorn."""
+        self._pos = vector(t[0], t[1], t[2])
+        riktning = vector(t[3], t[4], t[5])
+        langd = self._size.x if self._axel_ar_langd else max(self._axis.mag, 1e-12)
+        self._axis = riktning * langd
+        self._up = vector(t[6], t[7], t[8])
+        self._uppdatera()
+
+    @property
+    def world_pos(self):
+        """Pytho-tillägg: läget i världen, även när objektet sitter i en grupp."""
+        p = _vp.world(self._id).to_py()
+        return vector(p[0], p[1], p[2])
+
+    @property
+    def matrix(self):
+        """Pytho-tillägg: transformationsmatrisen (4×4) i världen."""
+        e = _vp.matrix(self._id, True).to_py()
+        return [e[0:4], e[4:8], e[8:12], e[12:16]]
+
+    @property
+    def local_matrix(self):
+        """Pytho-tillägg: matrisen relativt föräldern."""
+        e = _vp.matrix(self._id, False).to_py()
+        return [e[0:4], e[4:8], e[8:12], e[12:16]]
+
+    # --- metoder ---
+    def rotate(self, angle=0.0, axis=None, origin=None):
+        """Vrider objektet angle radianer kring en axel genom origin."""
+        if axis is None:
+            axis = self._axis
+        axis = _v(axis)
+        if origin is not None:
+            origin = _v(origin)
+            self._pos = origin + (self._pos - origin).rotate(angle, axis)
+        self._axis = self._axis.rotate(angle, axis)
+        self._up = self._up.rotate(angle, axis)
+        self._uppdatera()
+        if self._make_trail:
+            self._sparpunkt()
+
+    def _attribut(self):
+        return {'pos': vector(self._pos), 'axis': vector(self._axis), 'up': vector(self._up),
+                'size': vector(self._size), 'color': vector(self._color), 'opacity': self._opacity,
+                'visible': self._visible, 'emissive': self._emissive, 'edges': self._edges,
+                'parent': self._parent}
+
+    def clone(self, **kw):
+        a = self._attribut()
+        a.update(kw)
+        return type(self)(**a)
+
+    def delete(self):
+        self.visible = False
+        if self._spar is not None:
+            self._spar.delete()
+            self._spar = None
+        _vp.remove(self._id)
+        _vstat['objekt'].pop(self._id, None)
+
+    # --- spår efter rörelsen ---
+    @property
+    def make_trail(self):
+        return self._make_trail
+
+    @make_trail.setter
+    def make_trail(self, pa):
+        self._make_trail = bool(pa)
+        if pa and self._spar is None:
+            kw = {'color': self._trail_color if self._trail_color is not None else self._color,
+                  'retain': self._retain}
+            if self._trail_type == 'points':
+                self._spar = points(radius=max(2.0, self._trail_radius or 2.0), **kw)
+            else:
+                self._spar = curve(radius=self._trail_radius, **kw)
+            self._spar.pickable = False
+            self._sparpunkt(alltid=True)
+
+    @property
+    def trail_type(self):
+        return self._trail_type
+
+    @trail_type.setter
+    def trail_type(self, v):
+        self._trail_type = v
+
+    @property
+    def trail_color(self):
+        return self._trail_color
+
+    @trail_color.setter
+    def trail_color(self, v):
+        self._trail_color = _farg(v)
+
+    @property
+    def trail_radius(self):
+        return self._trail_radius
+
+    @trail_radius.setter
+    def trail_radius(self, v):
+        self._trail_radius = float(v)
+
+    @property
+    def interval(self):
+        return self._interval
+
+    @interval.setter
+    def interval(self, v):
+        self._interval = max(1, int(v))
+
+    @property
+    def retain(self):
+        return self._retain
+
+    @retain.setter
+    def retain(self, v):
+        self._retain = int(v)
+
+    def _sparpunkt(self, alltid=False):
+        if self._spar is None:
+            return
+        self._spar_rakna += 1
+        if alltid or self._spar_rakna >= self._interval:
+            self._spar_rakna = 0
+            self._spar.append(pos=self.world_pos if self._parent is not None else self._pos)
+
+    def clear_trail(self):
+        if self._spar is not None:
+            self._spar.clear()
+
+    def __repr__(self):
+        return '<' + type(self).__name__ + ' pos=' + repr(self._pos) + '>'
+
+
+class box(_Objekt):
+    _typ = 'box'
+
+
+class sphere(_Objekt):
+    _typ = 'sphere'
+    _axel_ar_langd = False
+    _standard_storlek = (2.0, 2.0, 2.0)
+
+    @property
+    def radius(self):
+        return self._size.x / 2
+
+    @radius.setter
+    def radius(self, r):
+        self.size = vector(2 * r, 2 * r, 2 * r)
+
+
+class ellipsoid(_Objekt):
+    _typ = 'ellipsoid'
+
+
+class cylinder(_Objekt):
+    _typ = 'cylinder'
+    _standard_storlek = (1.0, 2.0, 2.0)
+
+    @property
+    def radius(self):
+        return self._size.y / 2
+
+    @radius.setter
+    def radius(self, r):
+        self.size = vector(self._size.x, 2 * r, 2 * r)
+
+
+class cone(cylinder):
+    _typ = 'cone'
+
+
+class pyramid(_Objekt):
+    _typ = 'pyramid'
+
+
+class arrow(_Objekt):
+    """En pil från pos, lika lång och riktad som axis. Bra för att rita vektorer."""
+    _typ = 'arrow'
+
+    def _forbered(self, kw):
+        self._shaftwidth = 0.0
+        self._headwidth = 0.0
+        self._headlength = 0.0
+        self._round = False
+        self._fasta = set()
+
+    def _matt(self):
+        L = self._axis.mag
+        skaft = self._shaftwidth if 'shaftwidth' in self._fasta else 0.1 * L
+        huvud = self._headwidth if 'headwidth' in self._fasta else 2 * skaft
+        spets = self._headlength if 'headlength' in self._fasta else 3 * skaft
+        return L, skaft, huvud, spets
+
+    def _uppdatera(self):
+        if not self._klar:
+            return
+        L, skaft, huvud, spets = self._matt()
+        _vp.arrow(self._id, L, skaft, huvud, spets, self._round)
+        _Objekt._uppdatera(self)
+        if self._edges:
+            pass
+
+    def _sattmatt(self, namn, v):
+        setattr(self, '_' + namn, float(v))
+        self._fasta.add(namn)
+        self._uppdatera()
+
+    shaftwidth = property(lambda s: s._matt()[1], lambda s, v: s._sattmatt('shaftwidth', v))
+    headwidth = property(lambda s: s._matt()[2], lambda s, v: s._sattmatt('headwidth', v))
+    headlength = property(lambda s: s._matt()[3], lambda s, v: s._sattmatt('headlength', v))
+
+    @property
+    def round(self):
+        return self._round
+
+    @round.setter
+    def round(self, v):
+        self._round = bool(v)
+        self._uppdatera()
+
+    def _attribut(self):
+        a = _Objekt._attribut(self)
+        for namn in self._fasta:
+            a[namn] = getattr(self, '_' + namn)
+        a['round'] = self._round
+        return a
+
+
+class ring(_Objekt):
+    """En ring kring axis, som en munk."""
+    _typ = 'ring'
+    _axel_ar_langd = False
+
+    def _forbered(self, kw):
+        self._radius = 1.0
+        self._thickness = None
+
+    def _uppdatera(self):
+        if not self._klar:
+            return
+        tj = self._thickness if self._thickness is not None else self._radius / 10
+        _vp.ring(self._id, self._radius, tj)
+        _vp.form(self._id, self._pos._x, self._pos._y, self._pos._z, self._axis._x, self._axis._y,
+                 self._axis._z, self._up._x, self._up._y, self._up._z, 1, 1, 1)
+        self._skicka_farg()
+
+    radius = property(lambda s: s._radius, lambda s, v: (setattr(s, '_radius', float(v)), s._uppdatera()))
+    thickness = property(lambda s: s._thickness if s._thickness is not None else s._radius / 10,
+                         lambda s, v: (setattr(s, '_thickness', float(v)), s._uppdatera()))
+
+    def _attribut(self):
+        a = _Objekt._attribut(self)
+        a.update(radius=self._radius, thickness=self.thickness)
+        return a
+
+
+class helix(_Objekt):
+    """En spiral, som en fjäder, från pos längs axis."""
+    _typ = 'helix'
+
+    def _forbered(self, kw):
+        self._radius = 1.0
+        self._coils = 5.0
+        self._thickness = None
+        self._size = vector(1, 2, 2)
+
+    def _uppdatera(self):
+        if not self._klar:
+            return
+        tj = self._thickness if self._thickness is not None else self._radius / 20
+        _vp.helix(self._id, self._axis.mag, self._radius, self._coils, tj)
+        _vp.form(self._id, self._pos._x, self._pos._y, self._pos._z, self._axis._x, self._axis._y,
+                 self._axis._z, self._up._x, self._up._y, self._up._z, 1, 1, 1)
+        self._skicka_farg()
+
+    radius = property(lambda s: s._radius, lambda s, v: (setattr(s, '_radius', float(v)), s._uppdatera()))
+    coils = property(lambda s: s._coils, lambda s, v: (setattr(s, '_coils', float(v)), s._uppdatera()))
+    thickness = property(lambda s: s._thickness if s._thickness is not None else s._radius / 20,
+                         lambda s, v: (setattr(s, '_thickness', float(v)), s._uppdatera()))
+
+    def _attribut(self):
+        a = _Objekt._attribut(self)
+        a.update(radius=self._radius, coils=self._coils, thickness=self.thickness)
+        return a
+
+
+# ---------------------------------------------------------------- kurvor
+class curve(_Objekt):
+    """En linje genom punkter. radius > 0 ger ett rör."""
+    _typ = 'curve'
+    _axel_ar_langd = False
+
+    def __init__(self, *punkter, **kw):
+        self._punkter = []
+        self._farger = []
+        self._radius = float(kw.pop('radius', 0.0))
+        self._behall = int(kw.pop('retain', -1))
+        pos = kw.pop('pos', None)
+        origin = kw.pop('origin', None)
+        _Objekt.__init__(self, **kw)
+        if origin is not None:
+            self.origin = origin
+        if pos is not None:
+            if isinstance(pos, vector) or (isinstance(pos, (tuple, list)) and pos and
+                                           isinstance(pos[0], (int, float))):
+                punkter = punkter + (pos,)
+            else:
+                punkter = punkter + tuple(pos)
+        if punkter:
+            self.append(*punkter)
+        else:
+            self._skicka()
+
+    def _uppdatera(self):
+        if not self._klar:
+            return
+        _vp.form(self._id, self._pos._x, self._pos._y, self._pos._z, 1, 0, 0, 0, 1, 0, 1, 1, 1)
+
+    def _skicka_farg(self):
+        pass
+
+    def _skicka(self):
+        platt, farg = [], []
+        for p, c in zip(self._punkter, self._farger):
+            platt.extend((p._x, p._y, p._z))
+            farg.extend((c._x, c._y, c._z))
+        _vp.curve_set(self._id, _vp_js(platt), _vp_js(farg), self._radius)
+
+    @property
+    def origin(self):
+        return vector(self._pos)
+
+    @origin.setter
+    def origin(self, v):
+        self._pos = _v(v)
+        self._uppdatera()
+
+    def append(self, *punkter, **kw):
+        """Lägger till punkter: c.append(v), c.append(v1, v2) eller c.append(pos=v, color=f)."""
+        if 'pos' in kw:
+            p = kw.pop('pos')
+            if isinstance(p, (list, tuple)) and p and not isinstance(p[0], (int, float)):
+                punkter = punkter + tuple(p)
+            else:
+                punkter = punkter + (p,)
+        farg = _farg(kw.pop('color', None))
+        for p in punkter:
+            pc = farg
+            if isinstance(p, dict):
+                pc = _farg(p.get('color')) or farg
+                p = p['pos']
+            v = _v(p)
+            c = pc if pc is not None else self._color
+            self._punkter.append(v)
+            self._farger.append(c)
+            _vp.curve_append(self._id, v._x, v._y, v._z, c._x, c._y, c._z, self._behall)
+        if self._behall > 0 and len(self._punkter) > self._behall:
+            del self._punkter[:-self._behall]
+            del self._farger[:-self._behall]
+
+    def npoints_(self):
+        return len(self._punkter)
+
+    npoints = property(lambda s: len(s._punkter))
+
+    def point(self, i):
+        return {'pos': vector(self._punkter[i]), 'color': vector(self._farger[i])}
+
+    def modify(self, i, pos=None, color=None, **kw):
+        if pos is None and 'x' in kw:
+            p = vector(self._punkter[i])
+            p = vector(kw.get('x', p.x), kw.get('y', p.y), kw.get('z', p.z))
+            pos = p
+        if pos is not None:
+            self._punkter[i] = _v(pos)
+        if color is not None:
+            self._farger[i] = _farg(color)
+        self._skicka()
+
+    def pop(self, i=-1):
+        p = self.point(i)
+        del self._punkter[i]
+        del self._farger[i]
+        self._skicka()
+        return p
+
+    def clear(self):
+        self._punkter = []
+        self._farger = []
+        self._skicka()
+
+    def slice(self, a, b):
+        return [self.point(i) for i in range(len(self._punkter))[a:b]]
+
+    @property
+    def color(self):
+        return vector(self._color)
+
+    @color.setter
+    def color(self, v):
+        self._color = _farg(v)
+        self._farger = [vector(self._color) for _ in self._farger]
+        if self._klar:
+            self._skicka()
+
+    @property
+    def radius(self):
+        return self._radius
+
+    @radius.setter
+    def radius(self, r):
+        self._radius = float(r)
+        _vp.curve_radius(self._id, self._radius)
+
+    @property
+    def retain(self):
+        return self._behall
+
+    @retain.setter
+    def retain(self, n):
+        self._behall = int(n)
+
+
+class points(curve):
+    """Lösa punkter. radius anges i bildpunkter."""
+    _typ = 'points'
+
+    def __init__(self, *punkter, **kw):
+        kw.setdefault('radius', 4.0)
+        curve.__init__(self, *punkter, **kw)
+
+
+# ---------------------------------------------------------------- etiketter
+class label(_Objekt):
+    """Text som alltid vetter mot kameran. Följer en punkt i rummet."""
+    _typ = 'label'
+    _axel_ar_langd = False
+
+    def _forbered(self, kw):
+        self._text = str(kw.pop('text', ''))
+        self._height = float(kw.pop('height', 13))
+        self._background = _farg(kw.pop('background', None))
+        self._box = bool(kw.pop('box', False))
+        self._xoffset = float(kw.pop('xoffset', 0))
+        self._yoffset = float(kw.pop('yoffset', 0))
+        self._align = kw.pop('align', 'center')
+        self._bakgr_opacitet = float(kw.pop('opacity', 0.66))
+        for bort in ('line', 'font', 'border', 'linecolor', 'linewidth', 'space', 'pixel_pos'):
+            kw.pop(bort, None)
+
+    def _uppdatera(self):
+        if not self._klar:
+            return
+        _Objekt._uppdatera(self)
+        c = self._color
+        bg = self._background
+        _vp.label(self._id, self._text, self._height, c._x, c._y, c._z,
+                  _vp_js([bg.x, bg.y, bg.z]) if bg is not None else None, self._box,
+                  self._xoffset, self._yoffset, self._align, self._bakgr_opacitet)
+
+    def _skicka_farg(self):
+        self._uppdatera()
+
+    def _skicka_kanter(self):
+        pass
+
+    def _egenskap(namn, typ=str):
+        def hamta(self):
+            return getattr(self, '_' + namn)
+
+        def satt(self, v):
+            setattr(self, '_' + namn, typ(v) if v is not None else None)
+            self._uppdatera()
+        return property(hamta, satt)
+
+    text = _egenskap('text', str)
+    height = _egenskap('height', float)
+    xoffset = _egenskap('xoffset', float)
+    yoffset = _egenskap('yoffset', float)
+    align = _egenskap('align', str)
+    box = _egenskap('box', bool)
+
+    @property
+    def background(self):
+        return self._background
+
+    @background.setter
+    def background(self, v):
+        self._background = _farg(v)
+        self._uppdatera()
+
+    @property
+    def opacity(self):
+        return self._bakgr_opacitet
+
+    @opacity.setter
+    def opacity(self, v):
+        self._bakgr_opacitet = float(v)
+        self._uppdatera()
+
+    def _attribut(self):
+        a = _Objekt._attribut(self)
+        a.pop('size', None)
+        a.pop('opacity', None)
+        a.pop('edges', None)
+        a.update(text=self._text, height=self._height, background=self._background,
+                 box=self._box, xoffset=self._xoffset, yoffset=self._yoffset, align=self._align)
+        return a
+
+
+# ---------------------------------------------------------------- trianglar
+class vertex:
+    """Ett hörn: läge, färg och (valfritt) normal. Används av triangle och quad."""
+
+    def __init__(self, pos=None, color=None, normal=None, opacity=1.0, **kw):
+        _sakerstall()
+        self._pos = _v(pos, (0, 0, 0))
+        self._color = _farg(color) if color is not None else vector(1, 1, 1)
+        self._normal = _v(normal) if normal is not None else None
+        self.opacity = opacity
+        self._agare = []
+        for namn, varde in kw.items():
+            setattr(self, namn, varde)
+
+    def _andrat(self):
+        for y in self._agare:
+            y._skicka()
+
+    pos = property(lambda s: vector(s._pos), lambda s, v: (setattr(s, '_pos', _v(v)), s._andrat()))
+    color = property(lambda s: vector(s._color), lambda s, v: (setattr(s, '_color', _farg(v)), s._andrat()))
+    normal = property(lambda s: vector(s._normal) if s._normal is not None else vector(0, 0, 1),
+                      lambda s, v: (setattr(s, '_normal', _v(v)), s._andrat()))
+
+
+class triangle:
+    """En triangel mellan tre hörn (vertex). Alla trianglar ritas i ett svep."""
+
+    def __init__(self, v0=None, v1=None, v2=None, vs=None, **kw):
+        _sakerstall()
+        if vs is None:
+            vs = [v0, v1, v2]
+        self._vs = list(vs)
+        self._id = _nytt_id()
+        self._visible = True
+        for v in self._vs:
+            v._agare.append(self)
+        _vstat['objekt'][self._id] = self
+        for namn, varde in kw.items():
+            setattr(self, namn, varde)
+        self._skicka()
+
+    def _skicka(self):
+        if not self._visible:
+            _vp.triangle_remove(self._id)
+            return
+        pos, farg, norm = [], [], []
+        egna_normaler = all(v._normal is not None for v in self._vs)
+        for v in self._vs:
+            pos.extend(v._pos)
+            farg.extend(v._color)
+            if egna_normaler:
+                norm.extend(v._normal.hat)
+        _vp.triangle(self._id, _vp_js(pos), _vp_js(farg), _vp_js(norm) if egna_normaler else None)
+
+    vs = property(lambda s: list(s._vs))
+    v0 = property(lambda s: s._vs[0])
+    v1 = property(lambda s: s._vs[1])
+    v2 = property(lambda s: s._vs[2])
+
+    @property
+    def visible(self):
+        return self._visible
+
+    @visible.setter
+    def visible(self, v):
+        self._visible = bool(v)
+        self._skicka()
+
+    def delete(self):
+        self.visible = False
+        _vstat['objekt'].pop(self._id, None)
+
+
+class quad:
+    """En fyrhörning, som två trianglar."""
+
+    def __init__(self, v0=None, v1=None, v2=None, v3=None, vs=None, **kw):
+        if vs is None:
+            vs = [v0, v1, v2, v3]
+        self._vs = list(vs)
+        self._a = triangle(vs=[vs[0], vs[1], vs[2]])
+        self._b = triangle(vs=[vs[0], vs[2], vs[3]])
+        for namn, varde in kw.items():
+            setattr(self, namn, varde)
+
+    vs = property(lambda s: list(s._vs))
+
+    @property
+    def visible(self):
+        return self._a.visible
+
+    @visible.setter
+    def visible(self, v):
+        self._a.visible = v
+        self._b.visible = v
+
+    def delete(self):
+        self._a.delete()
+        self._b.delete()
+
+
+# ---------------------------------------------------------------- compound
+class compound(_Objekt):
+    """Slår ihop flera objekt till ett, som flyttas och vrids som en enhet."""
+    _typ = 'compound'
+
+    def __init__(self, objlist, **kw):
+        objlist = list(objlist)
+        if not objlist:
+            raise ValueError(_T.get('vp_tom_compound', 'compound() needs at least one object'))
+        pos = kw.pop('pos', None)
+        self._delar = objlist
+        kw2 = dict(kw)
+        farg = kw2.pop('color', None)
+        _Objekt.__init__(self, **{k: v for k, v in kw2.items() if k in ('parent',)})
+        object.__setattr__(self, '_klar', False)
+        r = _vp.compound(self._id, _vp_js([o._id for o in objlist])).to_py()
+        self._pos = vector(r[0], r[1], r[2])
+        self._size = vector(max(r[3], 1e-9), max(r[4], 1e-9), max(r[5], 1e-9))
+        self._axis = vector(self._size.x, 0, 0)
+        self._up = vector(0, 1, 0)
+        for o in objlist:
+            o._parent = self
+            lokal = _vp.parent(o._id, self._id, True).to_py()
+            o._satt_lokalt(lokal)
+        object.__setattr__(self, '_klar', True)
+        self._uppdatera()
+        if farg is not None:
+            self.color = farg
+        if pos is not None:
+            self.pos = pos
+        for namn, varde in kw2.items():
+            if namn != 'parent':
+                setattr(self, namn, varde)
+
+    def _skicka_farg(self):
+        if self._klar:
+            c = self._color
+            _vp.color(self._id, c._x, c._y, c._z)
+
+    def clone(self, **kw):
+        kopior = [o.clone() for o in self._delar]
+        ny = compound(kopior)
+        ny.axis = self.axis
+        ny.up = self.up
+        ny.size = self.size
+        ny.pos = kw.pop('pos', self.pos)
+        for namn, varde in kw.items():
+            setattr(ny, namn, varde)
+        return ny
+
+
+# ================================================================ LJUS
+class _Ljus:
+    _slag = 'distant'
+
+    def __init__(self, color=None, **kw):
+        _sakerstall()
+        self._id = _nytt_id()
+        self._color = _farg(color) if color is not None else vector(0.8, 0.8, 0.8)
+        self._last(kw)
+        _vstat['ljus'].append(self)
+        self._skicka()
+
+    def _skicka(self):
+        p = self._plats()
+        c = self._color
+        _vp.light(self._id, self._slag, p.x, p.y, p.z, c.x, c.y, c.z)
+
+    @property
+    def color(self):
+        return vector(self._color)
+
+    @color.setter
+    def color(self, c):
+        self._color = _farg(c)
+        self._skicka()
+
+    def delete(self):
+        _vp.remove(self._id)
+        if self in _vstat['ljus']:
+            _vstat['ljus'].remove(self)
+
+
+class distant_light(_Ljus):
+    """Ljus från en riktning långt bort, som solen. direction pekar mot ljuset."""
+    _slag = 'distant'
+
+    def _last(self, kw):
+        self._direction = _v(kw.pop('direction', None), (0, 1, 0))
+
+    def _plats(self):
+        return self._direction
+
+    @property
+    def direction(self):
+        return vector(self._direction)
+
+    @direction.setter
+    def direction(self, d):
+        self._direction = _v(d)
+        self._skicka()
+
+
+class local_light(_Ljus):
+    """Ljus från en punkt, som en lampa."""
+    _slag = 'local'
+
+    def _last(self, kw):
+        self._pos = _v(kw.pop('pos', None), (0, 0, 0))
+
+    def _plats(self):
+        return self._pos
+
+    @property
+    def pos(self):
+        return vector(self._pos)
+
+    @pos.setter
+    def pos(self, p):
+        self._pos = _v(p)
+        self._skicka()
+
+
+# ================================================================ PYTHO-TILLÄGG
+class group(_Objekt):
+    """En grupp: barnen följer gruppen när den flyttas, vrids eller skalas.
+
+    box(parent=g, pos=vector(1, 0, 0)) lägger lådan en enhet från gruppens
+    mitt, i gruppens egna riktningar. Grupper kan ligga i grupper.
+    """
+    _typ = 'group'
+    _axel_ar_langd = False
+
+    def _forbered(self, kw):
+        self._scale = vector(1, 1, 1)
+        if 'scale' in kw:
+            s = kw.pop('scale')
+            self._scale = vector(s, s, s) if isinstance(s, (int, float)) else _v(s)
+
+    def _uppdatera(self):
+        if not self._klar:
+            return
+        _Objekt._uppdatera(self)
+        _vp.scale(self._id, self._scale._x, self._scale._y, self._scale._z)
+
+    def _skicka_farg(self):
+        pass
+
+    def _skicka_kanter(self):
+        pass
+
+    @property
+    def scale(self):
+        return vector(self._scale)
+
+    @scale.setter
+    def scale(self, s):
+        self._scale = vector(s, s, s) if isinstance(s, (int, float)) else _v(s)
+        self._uppdatera()
+
+    @property
+    def children(self):
+        return [o for o in _vstat['objekt'].values() if getattr(o, '_parent', None) is self]
+
+    def add(self, *objekt):
+        """Flyttar in objekt i gruppen. De står kvar där de var i världen."""
+        for o in objekt:
+            o.parent = self
+        return self
+
+    @property
+    def color(self):
+        return vector(self._color)
+
+    @color.setter
+    def color(self, v):
+        self._color = _farg(v)
+        for o in self.children:
+            o.color = self._color
+
+
+class instances(_Objekt):
+    """Många likadana former i ett enda ritanrop — tusentals kuber utan att
+    det går trögt. positions är listan med mittpunkter."""
+    _typ = 'instances'
+    _axel_ar_langd = False
+
+    def __init__(self, shape='box', positions=(), colors=None, size=None, **kw):
+        self._form = shape
+        self._positioner = [_v(p) for p in positions]
+        self._fargerna = None
+        self._enfarg = vector(1, 1, 1)
+        if colors is not None:
+            if isinstance(colors, (str, vector)):
+                self._enfarg = _farg(colors)
+            else:
+                self._fargerna = [_farg(c) for c in colors]
+        if isinstance(size, (int, float)):
+            self._instans_storlek = vector(size, size, size)
+        else:
+            self._instans_storlek = _v(size, (1, 1, 1)) if size is not None else vector(1, 1, 1)
+        farg = kw.pop('color', None)
+        _Objekt.__init__(self, **kw)
+        if farg is not None:
+            self._enfarg = _farg(farg)
+        self._bygg()
+
+    def _bygg(self):
+        platt, farg = [], []
+        for p in self._positioner:
+            platt.extend((p._x, p._y, p._z))
+        if self._fargerna is not None:
+            for c in self._fargerna:
+                farg.extend((c._x, c._y, c._z))
+        else:
+            c = self._enfarg
+            farg = [c._x, c._y, c._z] * len(self._positioner)
+        s = self._instans_storlek
+        _vp.instances(self._id, self._form, len(self._positioner), _vp_js(platt), _vp_js(farg),
+                      s._x, s._y, s._z)
+
+    def _skicka_farg(self):
+        pass
+
+    def __len__(self):
+        return len(self._positioner)
+
+    count = property(lambda s: len(s._positioner))
+
+    def get_pos(self, i):
+        return vector(self._positioner[i])
+
+    def set_pos(self, i, p):
+        p = _v(p)
+        self._positioner[i] = p
+        _vp.instance_pos(self._id, i, p._x, p._y, p._z)
+
+    def set_color(self, i, c):
+        c = _farg(c)
+        if self._fargerna is None:
+            self._fargerna = [vector(self._enfarg) for _ in self._positioner]
+        self._fargerna[i] = c
+        _vp.instance_color(self._id, i, c._x, c._y, c._z)
+
+
+class mesh(_Objekt):
+    """En egen form av hörn och trianglar — så som all 3D-grafik är byggd.
+
+    vertices: lista med punkter. triangles: lista med (a, b, c), index i
+    vertices, motsols sett från utsidan. smooth=True ger mjuka övergångar.
+    """
+    _typ = 'mesh'
+    _axel_ar_langd = False
+
+    def __init__(self, vertices=(), triangles=(), colors=None, smooth=False, **kw):
+        self._hornen = [_v(p) for p in vertices]
+        self._trianglarna = [tuple(int(i) for i in t) for t in triangles]
+        self._hornfarger = [_farg(c) for c in colors] if colors is not None else None
+        self._mjuk = bool(smooth)
+        _Objekt.__init__(self, **kw)
+        self._bygg()
+
+    def _bygg(self):
+        platt = []
+        for p in self._hornen:
+            platt.extend((p._x, p._y, p._z))
+        index = []
+        for t in self._trianglarna:
+            if len(t) == 4:
+                index.extend((t[0], t[1], t[2], t[0], t[2], t[3]))
+            else:
+                index.extend(t[:3])
+        farg = []
+        if self._hornfarger is not None:
+            for c in self._hornfarger:
+                farg.extend((c._x, c._y, c._z))
+        _vp.mesh(self._id, _vp_js(platt), _vp_js(index), _vp_js(farg), self._mjuk)
+        self._skicka_farg()
+        if self._edges:
+            self._skicka_kanter()
+
+    @property
+    def vertices(self):
+        return [vector(p) for p in self._hornen]
+
+    @vertices.setter
+    def vertices(self, v):
+        self._hornen = [_v(p) for p in v]
+        self._bygg()
+
+    @property
+    def triangles(self):
+        return list(self._trianglarna)
+
+    @triangles.setter
+    def triangles(self, t):
+        self._trianglarna = [tuple(int(i) for i in x) for x in t]
+        self._bygg()
+
+    def _skicka_farg(self):
+        if self._hornfarger is not None:
+            _vp.color(self._id, 1, 1, 1)
+        else:
+            _Objekt._skicka_farg(self)
+
+    def set_vertex(self, i, p):
+        self._hornen[i] = _v(p)
+        self._bygg()
+
+
+def _bild_till_url(kalla):
+    """Matplotlib-figur, PIL-bild, filnamn eller webbadress -> något three.js kan visa."""
+    import base64
+    import io
+    if kalla is None:
+        return None
+    if isinstance(kalla, str):
+        if kalla.startswith(('data:', 'http://', 'https://', 'blob:')):
+            return kalla
+        with open(kalla, 'rb') as f:
+            innehall = f.read()
+        typ = 'image/png'
+        lagre = kalla.lower()
+        if lagre.endswith(('.jpg', '.jpeg')):
+            typ = 'image/jpeg'
+        elif lagre.endswith('.gif'):
+            typ = 'image/gif'
+        elif lagre.endswith('.svg'):
+            typ = 'image/svg+xml'
+        elif lagre.endswith('.webp'):
+            typ = 'image/webp'
+        return 'data:' + typ + ';base64,' + base64.b64encode(innehall).decode()
+    if hasattr(kalla, 'savefig'):
+        return _diagram_till_bild(kalla)
+    if hasattr(kalla, 'save') and hasattr(kalla, 'size'):
+        buf = io.BytesIO()
+        kalla.save(buf, format='PNG')
+        return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+    raise TypeError(_T.get('vp_bildkalla', 'image(): source must be a figure, an image, a file name or a web address'))
+
+
+class image(_Objekt):
+    """En platt bild i rummet: ett diagram, ett foto eller en ritning.
+
+    axis pekar längs bildens bredd, up längs dess höjd. Bilden vetter åt
+    cross(axis, up).
+    """
+    _typ = 'image'
+    _axel_ar_langd = True
+
+    def __init__(self, source=None, width=None, height=None, frame=True, **kw):
+        self._kalla = source
+        self._ram = bool(frame)
+        b = 4.0 if width is None else float(width)
+        h = None if height is None else float(height)
+        if h is None:
+            h = b * 0.75
+            try:
+                if hasattr(source, 'get_size_inches'):
+                    w_in, h_in = source.get_size_inches()
+                    h = b * h_in / w_in
+                elif hasattr(source, 'size') and isinstance(source.size, tuple):
+                    h = b * source.size[1] / source.size[0]
+            except Exception:
+                pass
+        kw.setdefault('size', vector(b, h, 0.01))
+        _Objekt.__init__(self, **kw)
+        _vp.image(self._id, _bild_till_url(source), self._ram)
+
+    def _skicka_farg(self):
+        pass
+
+    def _skicka_kanter(self):
+        pass
+
+    @property
+    def source(self):
+        return self._kalla
+
+    @source.setter
+    def source(self, s):
+        self._kalla = s
+        _vp.image(self._id, _bild_till_url(s), self._ram)
+
+
+def _ljus_figur(figure):
+    """Färgar om en figure till mörk text på vitt, så den syns som en skylt."""
+    MORK = '#1a2740'
+    GRA = '#5b6b85'
+    figure.patch.set_facecolor('white')
+    for text in figure.texts:
+        text.set_color(MORK)
+    for panel in figure.axes:
+        panel.set_facecolor('white')
+        for edge in panel.spines.values():
+            edge.set_color(GRA)
+        panel.tick_params(colors=GRA)
+        panel.xaxis.label.set_color(MORK)
+        panel.yaxis.label.set_color(MORK)
+        panel.title.set_color(MORK)
+        for text in panel.texts:
+            text.set_color(MORK)
+        legend = panel.get_legend()
+        if legend is not None:
+            legend.get_frame().set_facecolor('white')
+            legend.get_frame().set_edgecolor(GRA)
+            for text in legend.get_texts():
+                text.set_color(MORK)
+
+
+def _diagram_till_bild(figure, width_px=2000):
+    import base64
+    import io
+    import matplotlib.pyplot as plt
+    _ljus_figur(figure)
+    buffer = io.BytesIO()
+    figure.savefig(buffer, format='png', dpi=width_px / max(1.0, figure.get_figwidth()),
+                   bbox_inches='tight', pad_inches=0.28, facecolor=figure.get_facecolor())
+    plt.close(figure)
+    return 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode()
+
+
+class grid(_Objekt):
+    """Ett rutnät att ställa saker på, i xz-planet (y uppåt)."""
+    _typ = 'grid'
+    _axel_ar_langd = False
+
+    def __init__(self, size=10, step=1, **kw):
+        self._storlek = float(size) if isinstance(size, (int, float)) else 10.0
+        self._steg = float(step)
+        kw.setdefault('color', vector(0.45, 0.55, 0.75))
+        _Objekt.__init__(self, **kw)
+
+    def _skicka_farg(self):
+        if self._klar:
+            c = self._color
+            _vp.grid(self._id, self._storlek, self._steg, c._x, c._y, c._z)
+
+    def _skicka_kanter(self):
+        pass
+
+    def _uppdatera(self):
+        if not self._klar:
+            return
+        _vp.form(self._id, self._pos._x, self._pos._y, self._pos._z, self._axis._x, self._axis._y,
+                 self._axis._z, self._up._x, self._up._y, self._up._z, 1, 1, 1)
+
+
+def axes(length=1.0, pos=None, labels=True, parent=None, shaftwidth=None):
+    """Pytho-tillägg: x-, y- och z-axeln som pilar i rött, grönt och blått."""
+    g = group(pos=_v(pos, (0, 0, 0)), parent=parent)
+    sw = shaftwidth if shaftwidth is not None else length * 0.025
+    for riktning, farg, namn in ((vector(1, 0, 0), vector(0.95, 0.35, 0.3), 'x'),
+                                 (vector(0, 1, 0), vector(0.35, 0.85, 0.45), 'y'),
+                                 (vector(0, 0, 1), vector(0.4, 0.6, 1.0), 'z')):
+        arrow(parent=g, axis=riktning * length, color=farg, shaftwidth=sw, round=True)
+        if labels:
+            label(parent=g, pos=riktning * (length * 1.12), text=namn, color=farg, height=14)
+    return g
+
+
+def every_frame(fn):
+    """Pytho-tillägg: anropar fn(t) varje bildruta, även efter att programmet
+    är slut. Tar fn två argument får den fn(t, dt)."""
+    _sakerstall()
+    try:
+        antal = len(_insp.signature(fn).parameters)
+    except (TypeError, ValueError):
+        antal = 1
+
+    def omslag(t, dt):
+        resultat = fn(t, dt) if antal >= 2 else (fn(t) if antal == 1 else fn())
+        if _insp.iscoroutine(resultat):
+            _vasync.ensure_future(resultat)
+
+    gammal = _vstat.get('bild')
+    _vstat['bild'] = _vp_proxy(omslag)
+    _vp.every_frame(_vstat['bild'])
+    if gammal is not None:
+        try:
+            gammal.destroy()
+        except Exception:
+            pass
+
+
+def stop():
+    """Pytho-tillägg: stoppar every_frame."""
+    _vp.stop()
+
+
+def export_stl(filename='scene.stl'):
+    """Pytho-tillägg: sparar allt som syns som en STL-fil (Blender, 3D-skrivare)."""
+    _kolla_3d()
+    return int(_vp.stl(filename))
+
+
+# ================================================================ TID
+async def rate(n):
+    """Håller loopen i n varv per sekund och låter skärmen rita om."""
+    nu = _vtid.time()
+    mal = _vstat['rate'] + 1.0 / max(1e-6, float(n))
+    vanta = mal - nu
+    if vanta < 0 or vanta > 1:
+        _vstat['rate'] = nu
+        vanta = 0.0
+    else:
+        _vstat['rate'] = mal
+    await _vp_paus(vanta)
+
+
+async def sleep(sekunder):
+    """Väntar och låter skärmen rita under tiden (VPythons sleep)."""
+    slut = _vtid.time() + float(sekunder)
+    while True:
+        kvar = slut - _vtid.time()
+        if kvar <= 0:
+            break
+        await _vp_paus(min(kvar, 0.1))
+
+
+async def _vp_paus(sekunder):
+    if _js.window._labbStopp:
+        raise KeyboardInterrupt(_T['stoppades'])
+    await _labb_vanta(_vp.wait(max(0, int(sekunder * 1000))))
+    if _js.window._labbStopp:
+        raise KeyboardInterrupt(_T['stoppades'])
+
+
+# ================================================================ HÄNDELSER
+class _Handelse:
+    def __init__(self, typ, pos, pick, key, shift, ctrl, alt):
+        self.event = typ
+        self.type = typ
+        self.pos = pos
+        self.pick = pick
+        self.key = key
+        self.which = key
+        self.shift = shift
+        self.ctrl = ctrl
+        self.alt = alt
+        self.canvas = scene
+
+    def __repr__(self):
+        return '<event ' + self.event + '>'
+
+
+def _handelse(typ, x, y, z, plock, instans, tangent, shift, ctrl, alt):
+    obj = _vstat['objekt'].get(int(plock)) if plock else None
+    h = _Handelse(typ, vector(x, y, z), obj, tangent or None, bool(shift), bool(ctrl), bool(alt))
+    if instans is not None and instans >= 0:
+        h.instance = int(instans)
+    _vstat['senaste'] = h
+    for fn in list(_vstat['hand'].get(typ, [])):
+        try:
+            try:
+                antal = len(_insp.signature(fn).parameters)
+            except (TypeError, ValueError):
+                antal = 1
+            resultat = fn(h) if antal >= 1 else fn()
+            if _insp.iscoroutine(resultat):
+                _vasync.ensure_future(resultat)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+
+
+class _Mus:
+    def _las(self):
+        m = _vp.mouse().to_py()
+        return m
+
+    @property
+    def pos(self):
+        m = self._las()
+        return vector(m[0], m[1], m[2])
+
+    @property
+    def pick(self):
+        m = self._las()
+        return _vstat['objekt'].get(int(m[3])) if m[3] else None
+
+    @property
+    def ray(self):
+        m = self._las()
+        return vector(m[5], m[6], m[7])
+
+    def project(self, normal=None, point=None, d=None):
+        """Där musens stråle träffar ett plan."""
+        m = self._las()
+        kamera = _vp.camera().to_py()
+        start = vector(kamera[8], kamera[9], kamera[10])
+        straale = vector(m[5], m[6], m[7])
+        n = _v(normal, (0, 0, 1)).hat
+        p = _v(point, (0, 0, 0)) if d is None else n * d
+        namnare = straale.dot(n)
+        if abs(namnare) < 1e-12:
+            return None
+        t = (p - start).dot(n) / namnare
+        return start + straale * t
+
+    shift = property(lambda s: 'shift' in keysdown())
+    ctrl = property(lambda s: 'ctrl' in keysdown())
+    alt = property(lambda s: 'alt' in keysdown())
+
+
+class _Kamera:
+    def __init__(self, duk):
+        self._duk = duk
+
+    @property
+    def pos(self):
+        k = _vp.camera().to_py()
+        return vector(k[8], k[9], k[10])
+
+    @pos.setter
+    def pos(self, p):
+        p = _v(p)
+        mitt = self._duk.center
+        riktning = mitt - p
+        if riktning.mag == 0:
+            return
+        _vp.set_camera(mitt.x, mitt.y, mitt.z, riktning.x, riktning.y, riktning.z, riktning.mag)
+        _vp.autoscale(False)
+
+    @property
+    def axis(self):
+        return self._duk.center - self.pos
+
+    @axis.setter
+    def axis(self, a):
+        a = _v(a)
+        p = self.pos
+        mitt = p + a
+        _vp.set_camera(mitt.x, mitt.y, mitt.z, a.x, a.y, a.z, a.mag)
+        _vp.autoscale(False)
+
+    def follow(self, objekt):
+        """Låter kameran följa ett objekt. follow(None) slutar följa."""
+        _vp.follow(objekt._id if objekt is not None else 0)
+
+
+class canvas:
+    """Scenen. Det finns bara en: scene. canvas(...) ställer in den."""
+
+    def __new__(cls, **kw):
+        if 'scene' in globals() and isinstance(globals().get('scene'), canvas):
+            duk = globals()['scene']
+            for namn, varde in kw.items():
+                setattr(duk, namn, varde)
+            return duk
+        return object.__new__(cls)
+
+    def __init__(self, **kw):
+        if getattr(self, '_skapad', False):
+            return
+        self._skapad = True
+        self._nollstall()
+        self.mouse = _Mus()
+        self.camera = _Kamera(self)
+
+    def _nollstall(self):
+        self._bakgrund = vector(0.043, 0.078, 0.141)
+        self._titel = ''
+        self._bildtext = ''
+        self._autoscale = True
+        self._grundljus = None
+        self._userspin = True
+        self._userzoom = True
+        self._userpan = True
+        self.width = 640
+        self.height = 400
+
+    def _start(self):
+        _sakerstall()
+
+    @property
+    def background(self):
+        return vector(self._bakgrund)
+
+    @background.setter
+    def background(self, c):
+        self._start()
+        self._bakgrund = _farg(c)
+        _vp.background(self._bakgrund.x, self._bakgrund.y, self._bakgrund.z)
+
+    def _kam(self):
+        self._start()
+        return _vp.camera().to_py()
+
+    @property
+    def center(self):
+        k = self._kam()
+        return vector(k[0], k[1], k[2])
+
+    @center.setter
+    def center(self, c):
+        k = self._kam()
+        c = _v(c)
+        _vp.set_camera(c.x, c.y, c.z, k[3], k[4], k[5], k[6])
+
+    @property
+    def forward(self):
+        k = self._kam()
+        return vector(k[3], k[4], k[5])
+
+    @forward.setter
+    def forward(self, f):
+        k = self._kam()
+        f = _v(f)
+        _vp.set_camera(k[0], k[1], k[2], f.x, f.y, f.z, k[6])
+
+    @property
+    def fov(self):
+        return self._kam()[7]
+
+    @fov.setter
+    def fov(self, v):
+        self._start()
+        _vp.set_fov(float(v))
+
+    @property
+    def range(self):
+        k = self._kam()
+        return k[6] * _m.tan(k[7] / 2)
+
+    @range.setter
+    def range(self, r):
+        k = self._kam()
+        if isinstance(r, vector):
+            r = r.mag
+        d = float(r) / _m.tan(k[7] / 2)
+        _vp.set_camera(k[0], k[1], k[2], k[3], k[4], k[5], d)
+        self.autoscale = False
+
+    @property
+    def autoscale(self):
+        return self._autoscale
+
+    @autoscale.setter
+    def autoscale(self, v):
+        self._start()
+        self._autoscale = bool(v)
+        _vp.autoscale(self._autoscale)
+
+    def _styrning(self):
+        _vp.user_controls(self._userspin, self._userzoom, self._userpan)
+
+    userspin = property(lambda s: s._userspin, lambda s, v: (setattr(s, '_userspin', bool(v)), s._start(), s._styrning()))
+    userzoom = property(lambda s: s._userzoom, lambda s, v: (setattr(s, '_userzoom', bool(v)), s._start(), s._styrning()))
+    userpan = property(lambda s: s._userpan, lambda s, v: (setattr(s, '_userpan', bool(v)), s._start(), s._styrning()))
+
+    @property
+    def up(self):
+        return vector(0, 1, 0)
+
+    @up.setter
+    def up(self, v):
+        _engangs('vp_up')
+
+    @property
+    def title(self):
+        return self._titel
+
+    @title.setter
+    def title(self, t):
+        self._start()
+        self._titel = str(t)
+        _vp.title(self._titel)
+
+    def append_to_title(self, *delar):
+        self.title = self._titel + ''.join(str(d) for d in delar)
+
+    @property
+    def caption(self):
+        return self._bildtext
+
+    @caption.setter
+    def caption(self, t):
+        self._start()
+        self._bildtext = str(t)
+        _vp.caption(self._bildtext)
+
+    def append_to_caption(self, *delar):
+        self.caption = self._bildtext + ''.join(str(d) for d in delar)
+
+    @property
+    def objects(self):
+        return [o for o in _vstat['objekt'].values() if getattr(o, '_visible', True)]
+
+    def bind(self, handelser, fn):
+        self._start()
+        for typ in str(handelser).split():
+            _vstat['hand'].setdefault(typ, []).append(fn)
+            _vp.listen(typ, True)
+
+    def unbind(self, handelser, fn):
+        for typ in str(handelser).split():
+            lista = _vstat['hand'].get(typ, [])
+            if fn in lista:
+                lista.remove(fn)
+            if not lista:
+                _vp.listen(typ, False)
+
+    async def waitfor(self, handelser='click', wait=True):
+        """Väntar på en händelse, till exempel 'click' eller 'keydown'."""
+        self._start()
+        typer = str(handelser).split()
+        if 'redraw' in typer or 'draw_complete' in typer:
+            await _vp_paus(0.02)
+            return None
+        fangad = []
+
+        def fanga(h):
+            fangad.append(h)
+
+        for typ in typer:
+            self.bind(typ, fanga)
+        try:
+            while not fangad:
+                await _vp_paus(0.04)
+        finally:
+            for typ in typer:
+                self.unbind(typ, fanga)
+        return fangad[0]
+
+    def pause(self, *text):
+        if text:
+            self.caption = ' '.join(str(t) for t in text)
+        return self.waitfor('click')
+
+    def reset_view(self):
+        """Pytho-tillägg: samma som R och Återställ vy."""
+        _vp.reset_view()
+
+    def fullscreen(self):
+        """Pytho-tillägg: fyller skärmen med scenen."""
+        _vp.fullscreen()
+
+    def select(self):
+        pass
+
+    def delete(self):
+        pass
+
+    def capture(self, *a, **k):
+        _engangs('vp_capture')
+
+    @property
+    def edges(self):
+        """Pytho-tillägg: scene.edges = True ger kantlinjer på alla nya former."""
+        return _vstat['kanter']
+
+    @edges.setter
+    def edges(self, v):
+        if _vstat['run'] != _vp.run_id():
+            _vstat['kanter_nasta'] = bool(v)     # gäller från första formen
+        else:
+            _vstat['kanter'] = bool(v)
+
+    @property
+    def lights(self):
+        """Ljusen som programmet har skapat. scene.lights = [] släcker allt
+        utom grundljuset, även standardljuset."""
+        return list(_vstat['ljus'])
+
+    @lights.setter
+    def lights(self, lista):
+        self._start()
+        _vp.lights_clear()
+        _vstat['ljus'] = []
+        for l in lista:
+            l._id = _nytt_id()
+            _vstat['ljus'].append(l)
+            l._skicka()
+
+    @property
+    def ambient(self):
+        return vector(self._grundljus) if getattr(self, '_grundljus', None) is not None else vector(0.2, 0.2, 0.2)
+
+    @ambient.setter
+    def ambient(self, c):
+        self._start()
+        self._grundljus = _farg(c)
+        _vp.ambient(self._grundljus.x, self._grundljus.y, self._grundljus.z)
+
+
+scene = canvas()
+
+
+def keysdown():
+    """Tangenterna som hålls nere just nu, som 'left', 'a' eller 'shift'."""
+    _sakerstall()
+    _vp.use_keys()
+    return [str(k) for k in _vp.keys_down().to_py()]
+
+
+_vstat_engangs = set()
+
+
+def _engangs(nyckel):
+    if nyckel not in _vstat_engangs:
+        _vstat_engangs.add(nyckel)
+        print(_T.get(nyckel, nyckel))
+
+
+def _saknas(namn):
+    def stub(*a, **k):
+        raise NotImplementedError(_T.get('vp_saknas', '{namn} is not in Pytho').replace('{namn}', namn))
+    stub.__name__ = namn
+    return stub
+
+
+text = _saknas('text')
+extrusion = _saknas('extrusion')
+graph = _saknas('graph')
+gcurve = _saknas('gcurve')
+gdots = _saknas('gdots')
+gvbars = _saknas('gvbars')
+ghbars = _saknas('ghbars')
+textures = _vtyper.SimpleNamespace()
+shapes = _saknas('shapes')
+paths = _saknas('paths')
+
+
+# ================================================================ MODULEN
+_VP_NAMN = [
+    'vector', 'vec', 'mag', 'mag2', 'norm', 'hat', 'dot', 'cross', 'proj', 'comp',
+    'diff_angle', 'rotate', 'color', 'scene', 'canvas', 'rate', 'sleep', 'keysdown',
+    'box', 'sphere', 'ellipsoid', 'cylinder', 'cone', 'pyramid', 'arrow', 'ring', 'helix',
+    'curve', 'points', 'label', 'vertex', 'triangle', 'quad', 'compound',
+    'distant_light', 'local_light',
+    'group', 'instances', 'mesh', 'image', 'grid', 'axes', 'every_frame', 'stop', 'export_stl',
+    'text', 'extrusion', 'graph', 'gcurve', 'gdots', 'gvbars', 'ghbars', 'textures',
+    'shapes', 'paths',
+]
+_VP_MATTE = ['pi', 'e', 'sqrt', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp',
+             'log', 'log10', 'floor', 'ceil', 'radians', 'degrees', 'fabs', 'hypot', 'tau']
+
+_vp_modul = _vtyper.ModuleType('vpython')
+_vp_modul.__doc__ = 'VPython i Pytho: 3D-grafik med vektorer.'
+for _namn in _VP_NAMN:
+    setattr(_vp_modul, _namn, globals()[_namn])
+for _namn in _VP_MATTE:
+    setattr(_vp_modul, _namn, getattr(_m, _namn))
+_vp_modul.arange = lambda a, b=None, steg=1: list(_vp_arange(a, b, steg))
+_vp_modul.__all__ = _VP_NAMN + _VP_MATTE + ['arange']
+
+
+def _vp_arange(a, b=None, steg=1):
+    if b is None:
+        a, b = 0, a
+    x = a
+    while (steg > 0 and x < b) or (steg < 0 and x > b):
+        yield x
+        x += steg
+
+
+_vsys.modules['vpython'] = _vp_modul
+_vsys.modules['visual'] = _vp_modul          # gamla VPython 6-program
+
+
+# Den gamla modulen scene finns inte längre. Ett tydligt besked i stället
+# för ett kryptiskt ModuleNotFoundError.
+class _GammalScen:
+    def find_spec(self, namn, sokvag=None, mal=None):
+        if namn == 'scene':
+            raise ImportError(_T.get('scene_borta', 'scene has been replaced by vpython'))
+        return None
+
+
+_vsys.modules.pop('scene', None)
+_vsys.meta_path.insert(0, _GammalScen())
+
+
+# ---- Sveriges kontur till modulen data ----
+SVERIGE = [
+    (69.06, 20.55), (68.90, 21.60), (68.35, 22.35), (67.90, 23.30),
+    (67.30, 23.60), (66.55, 23.90), (65.90, 24.15), (65.70, 23.10),
+    (65.55, 22.15), (65.05, 21.55), (64.55, 21.25), (64.00, 20.95),
+    (63.55, 19.90), (63.15, 19.05), (62.65, 18.05), (62.15, 17.55),
+    (61.40, 17.35), (60.70, 17.45), (60.35, 18.55), (59.75, 19.00),
+    (59.35, 18.35), (58.85, 17.55), (58.65, 16.95), (58.10, 16.85),
+    (57.45, 16.65), (56.75, 16.45), (56.15, 15.85), (56.05, 14.75),
+    (55.60, 14.35), (55.35, 13.35), (55.55, 12.90), (56.05, 12.55),
+    (56.65, 12.60), (57.20, 12.25), (57.70, 11.85), (58.25, 11.45),
+    (58.90, 11.15), (59.10, 11.45), (59.65, 11.75), (60.20, 12.55),
+    (60.90, 12.55), (61.55, 12.25), (62.25, 12.15), (62.90, 12.05),
+    (63.55, 12.55), (64.05, 13.95), (64.55, 14.15), (65.10, 14.55),
+    (65.60, 15.45), (66.15, 15.55), (66.60, 16.45), (67.20, 16.15),
+    (67.60, 17.35), (68.05, 18.15), (68.45, 18.15), (68.70, 19.55),
+]
+GOTLAND = [
+    (57.95, 18.85), (57.75, 19.05), (57.40, 18.90), (57.00, 18.35),
+    (56.90, 18.15), (57.25, 18.10), (57.60, 18.25), (57.90, 18.55),
+]
+OLAND = [
+    (57.37, 17.10), (57.05, 17.05), (56.55, 16.65), (56.20, 16.40),
+    (56.30, 16.30), (56.75, 16.55), (57.15, 16.85), (57.40, 16.95),
+]
+
+
+def _i_polygon(lat, lon, polygon):
+    """Ray casting: räknar hur många gånger en stråle korsar kanten."""
+    inne = False
+    n = len(polygon)
+    j = n - 1
+    for i in range(n):
+        la_i, lo_i = polygon[i]
+        la_j, lo_j = polygon[j]
+        if (lo_i > lon) != (lo_j > lon):
+            skarning = (la_j - la_i) * (lon - lo_i) / (lo_j - lo_i) + la_i
+            if lat < skarning:
+                inne = not inne
+        j = i
+    return inne
+
+
+def _i_sverige(lat, lon, with_islands=True):
+    """Ligger punkten innanför Sveriges kontur?"""
+    if _i_polygon(lat, lon, SVERIGE):
+        return True
+    if with_islands:
+        return _i_polygon(lat, lon, GOTLAND) or _i_polygon(lat, lon, OLAND)
+    return False
+
+
+def _sveriges_kontur(islands=True):
+    """Sveriges gräns och kust, förenklad: en lista med polygoner av (lat, lon)."""
+    delar = [list(SVERIGE)]
+    if islands:
+        delar += [list(GOTLAND), list(OLAND)]
+    return delar
+
+
+_data_modul.sweden_outline = _sveriges_kontur
+_data_modul.in_sweden = _i_sverige
 </script>
 </body>
 </html>

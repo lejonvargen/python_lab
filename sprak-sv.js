@@ -20,8 +20,8 @@ window.PYTHONLAB_SPRAK.sv = {
     "forra_kapitel": "Föregående kapitel",
     "scen_framat": "Framåt",
     "scen_bakat": "Bakåt",
-    "scen_vanster": "Vänster",
-    "scen_hoger": "Höger",
+    "scen_vanster": "Åt vänster",
+    "scen_hoger": "Åt höger",
     "scen_upp": "Uppåt",
     "scen_ner": "Nedåt",
     "nasta_kapitel": "Nästa kapitel",
@@ -43,7 +43,7 @@ window.PYTHONLAB_SPRAK.sv = {
     "ersatta": "{antal} ersatta",
     "dop_om": "Byt namn",
     "devfiler": "Utvecklarfiler ({antal})",
-    "scene_demo": "# scene_demo.py — modulen scene, som bara finns i Pytho.\n#\n# Kör den här filen och dra sedan med musen i fliken 3D-scen.\n# Allt nedan är körbart; kommentera bort det du inte vill se.\n\nimport scene\nimport math\n\n# ===== 1. Starta =====\nscene.start()                       # skapar scenen, alltid först\nscene.background(\"#0e1c33\")\nscene.ground(size=30, color=\"#1b3255\")\nscene.camera(0, 6, 16)              # var kameran står\nscene.look_at(0, 1, 0)              # vad den tittar på\n\n# ===== 2. Grundformer =====\n# Alla returnerar ett objekt du kan styra.\nkub = scene.cube(-6, 1, 0, size=1.4, color=\"#ffc94a\")\nklot = scene.sphere(-3, 1, 0, radius=0.7, color=\"#6ee7b7\")\nlada = scene.box(0, 1, 0, width=2, height=1, depth=1, color=\"#8fb4ff\")\nrulle = scene.cylinder(3, 1, 0, radius=0.5, height=2, color=\"#dfe8fa\")\nstrut = scene.cone(6, 1, 0, radius=0.7, height=2, color=\"#ff7d6b\")\n\n# ===== 3. Metoder på ett objekt =====\nkub.spin(0.004, 0.008, 0)           # hur mycket det snurrar per bildruta\nklot.move(-3, 2, 0)                 # ny position\nlada.rotate(0, 0.4, 0)              # vrid till en vinkel, i radianer\nrulle.scale(1.3)\nstrut.color(\"#e04b4b\")\n\n# ===== 4. Färdiga modeller =====\n# Samma argument för alla: x, y, z, color, size\nbil = scene.car(-8, 0, 6, color=\"#ff7d6b\")\nlastbil = scene.truck(-4, 0, 6)\nflygplan = scene.plane(0, 8, 6)\nraket = scene.rocket(4, 0, 6)\nhund = scene.dog(8, 0, 6, size=0.8)\nfagel = scene.bird(-8, 5, -6)\nfisk = scene.fish(-4, 1, -6)\nhus = scene.house(0, 0, -8)\nskyskrapa = scene.skyscraper(5, 0, -8)\ntorn = scene.tower(9, 0, -8)\ntrad = scene.tree(-11, 0, -3, size=1.2)\n\n# De rörliga modellerna har en egen metod som startar rörelsen.\nbil.drive(6)                        # hjulen snurrar, bilen rullar framåt\nlastbil.drive(3)\nflygplan.fly(9)                     # propellern går\nhund.walk(2)                        # benen rör sig\nfagel.flap(3)\nfisk.swim(2)\nraket.ignite(4)                     # lågan tänds\n\n# Framåt betyder alltid dit modellen pekar. Vill du ha en cirkelbana,\n# vrid modellen lite varje bildruta — se avsnitt 7.\n\n# ===== 5. Data i rummet =====\nstapel = scene.bar(-10, -10, height=3, color=\"#6ee7b7\", width=0.5)\nstapel.set_height(5)                # ändra i efterhand\n\nmarkor = scene.marker(0, 3, 0, color=\"#ffc94a\", size=1)\nlinje = scene.line(-5, 0.1, -5, 5, 0.1, -5, color=\"#8fb4ff\", thickness=0.05)\n\nsol = scene.sun(0, 14, -10, radius=1.2)\nmoln = scene.cloud(-6, 9, -4, size=1.5)\n\n# En kontur ur en lista med (x, z)-punkter\npunkter = [(-2, -2), (2, -2), (2, 2), (-2, 2)]\nscene.outline(punkter, color=\"#8fb4ff\", thickness=0.08, y=0.06, closed=True)\n\n# ===== 6. Matplotlib på en yta =====\n# En figur blir en textur på en panel eller en TV-skärm i rummet.\n#\n# import matplotlib.pyplot as plt\n# fig, ax = plt.subplots(figsize=(5, 3))\n# ax.plot([1, 2, 3], [2, 5, 3])\n# scene.chart_panel(0, 3, -12, width=6, height=3.4, figure=fig)\n# scene.chart_screen(0, 6, -14, width=12, height=6.5, figure=fig,\n#                    light=True, tilt=0.0, turn=0)\n\n# ===== 7. Animation =====\n# Funktionen anropas ungefär 60 gånger i sekunden med tiden i sekunder.\ndef uppdatera(t):\n    klot.move(-3, 1 + math.sin(t * 2) * 0.5, 0)\n    bil.rotate(0, t * 0.7, 0)                     # kör i cirkel\n    fagel.rotate(0, -math.pi / 2 - t, 0)          # peka dit den flyger\n    fagel.move(math.cos(t) * 7, 5 + math.sin(t * 2), math.sin(t) * 7)\n\nscene.every_frame(uppdatera)        # skicka funktionen UTAN parentes\n\n# scene.stop()                      # stoppar animationen\n# scene.reset()                     # tillbaka till startvyn\n# scene.fullscreen()                # helskärm, Escape avslutar\n\n# ===== 8. Sveriges kontur =====\n# scene.sweden tar din egen omräkning från grader till scenkoordinater.\n#\n# def till_scen(lat, lon):\n#     return ((lon - 17.5) * 2.2, (lat - 62.5) * -2.2)\n#\n# scene.sweden(till_scen, color=\"#7fa4dd\", thickness=0.11, y=0.08, islands=True)\n# scene.in_sweden(59.3, 18.1)       # True om punkten ligger i landet\n\nprint(\"Klart. Öppna fliken 3D-scen.\")\nprint(\"Dra med musen för att se dig omkring, rulla för att flyga.\")\nprint(\"Piltangenterna flyger som en drönare: framåt dit du tittar.\")\n",
+    "vpython_demo": "# vpython_demo.py — en rundtur i 3D-modulen.\n#\n# Pytho följer VPython (vpython.org): samma kod fungerar i VPython på\n# datorn och på glowscript.org. Det som bara finns i Pytho är märkt\n# [Pytho]. Kör filen och öppna fliken 3D-scen.\n\nfrom vpython import *\n\n# ===== 1. Scenen =====\nscene.title = \"vpython_demo.py\"\nscene.background = vector(0.04, 0.07, 0.13)\nscene.forward = vector(-0.5, -0.45, -1)   # riktningen kameran tittar i\ngrid(size=16, step=1)                     # [Pytho] rutnät i xz-planet\naxes(length=2, pos=vector(-7, 0, -7))     # [Pytho] x, y och z som pilar\n\n# ===== 2. Vektorer =====\na = vector(1, 2, 2)\nprint(a + vector(1, 0, 0), 2 * a, a.mag, a.hat)\nprint(dot(a, vector(0, 1, 0)), cross(vector(1, 0, 0), vector(0, 1, 0)))\n\n# ===== 3. Former =====\n# Alla har pos, axis (riktning och längd), up, size, color och opacity.\nbox(pos=vector(-5, 0.5, 0), size=vector(1, 1, 1), color=color.orange)\nsphere(pos=vector(-3, 0.5, 0), radius=0.5, color=color.cyan)\ncylinder(pos=vector(-1.5, 0, 0), axis=vector(0, 1.5, 0), radius=0.4)\ncone(pos=vector(0, 0, 0), axis=vector(0, 1.5, 0), radius=0.5, color=color.red)\npyramid(pos=vector(1.5, 0, 0), axis=vector(0, 1.2, 0), up=vector(1, 0, 0))\nring(pos=vector(3, 0.8, 0), axis=vector(0, 0, 1), radius=0.6, thickness=0.08)\nhelix(pos=vector(4.5, 0, 0), axis=vector(0, 1.5, 0), radius=0.3, coils=6)\narrow(pos=vector(-5, 0, 2), axis=vector(2, 1, 0), color=color.yellow)\nlabel(pos=vector(-4, 1.4, 2), text=\"arrow\", color=color.yellow)\ncurve(pos=[vector(-2, 0, 2), vector(-1, 1, 2), vector(0, 0, 2), vector(1, 1, 2)], radius=0.04)\nbox(pos=vector(3, 0.5, 2), size=vector(1.5, 1, 1), opacity=0.6, edges=True)   # [Pytho] edges\n\n# ===== 4. Sätt ihop former =====\n# compound slår ihop former till ett fast objekt, som flyttas och vrids som ett.\nhus = compound([box(pos=vector(0, 0.5, 0), size=vector(1.6, 1, 1.2), color=color.gray(0.75)),\n                pyramid(pos=vector(0, 1, 0), axis=vector(0, 0.7, 0), up=vector(1, 0, 0),\n                        size=vector(0.7, 1.8, 1.4), color=color.gray(0.45))],\n               pos=vector(-4, 0.85, -4))\nhus.rotate(angle=0.4, axis=vector(0, 1, 0))\n\n# [Pytho] group: barnen följer gruppen och har sina lägen räknade från den.\ncylinder(pos=vector(3, 0, -4), axis=vector(0, 2, 0), radius=0.08)\nrotor = group(pos=vector(3, 2, -4))\nfor i in range(3):\n    blad = box(parent=rotor, pos=vector(0.6, 0, 0), size=vector(1.2, 0.08, 0.25))\n    blad.rotate(angle=i * 2 * pi / 3, axis=vector(0, 0, 1), origin=vector(0, 0, 0))\n\n# [Pytho] instances: många likadana former i ett enda ritanrop\ninstances(\"box\", positions=[vector(x, 0.4, z) for x in range(5, 8) for z in range(-7, -4)],\n          size=0.8, color=vector(0.3, 0.5, 0.8))\n\n# [Pytho] mesh: en egen form av hörn och trianglar\nmesh(vertices=[vector(0, 0, 0), vector(1, 0, 0), vector(0.5, 0, 0.9), vector(0.5, 0.8, 0.3)],\n     triangles=[(0, 3, 1), (1, 3, 2), (2, 3, 0), (0, 1, 2)],\n     pos=vector(6, 0, 2), color=color.green, edges=True)\n\n# ===== 5. Klick =====\ndef klick(h):\n    if h.pick is not None:\n        h.pick.color = color.magenta      # klicka på en form för att färga den\n        print(\"Du klickade på\", h.pick)\n\nscene.bind(\"click\", klick)\n\n# ===== 6. Diagram och export [Pytho] =====\n# import matplotlib.pyplot as plt\n# fig, ax = plt.subplots(figsize=(5, 3))\n# ax.plot([1, 2, 3], [2, 5, 3])\n# image(fig, pos=vector(0, 3, -8), width=5)   # figuren som en bild i rummet\n# export_stl(\"scen.stl\")                      # allt som syns, för Blender eller en 3D-skrivare\n\n# ===== 7. Rörelse och tangenter =====\n# rate(60) håller loopen i 60 varv per sekund och ritar om skärmen.\nkula = sphere(pos=vector(0, 0.3, 4), radius=0.3, color=color.yellow,\n              make_trail=True, trail_radius=0.02, retain=300)\nsteg = 3 / 60\nprint(\"Klicka i 3D-scenen och styr kulan med piltangenterna. Stoppa avslutar.\")\nwhile True:\n    rate(60)\n    tangenter = keysdown()\n    if \"left\" in tangenter:\n        kula.pos.x -= steg\n    if \"right\" in tangenter:\n        kula.pos.x += steg\n    if \"up\" in tangenter:\n        kula.pos.z -= steg\n    if \"down\" in tangenter:\n        kula.pos.z += steg\n    rotor.rotate(angle=0.05, axis=vector(0, 0, 1))\n",
     "kapitelfiler": "Kapitelfiler ({antal})",
     "huvudfil": "start.py",
     "visa_alla": "Visa alla {antal} filer",
@@ -96,7 +96,7 @@ window.PYTHONLAB_SPRAK.sv = {
     "startar": "Python laddas ner till webbläsaren. Det tar några sekunder första gången.",
   },
   scen: {
-    "tom": "Ingen scen igång. Kör <code>scene.start()</code> i ett program så dyker den upp här.",
+    "tom": "Ingen scen ännu. Kör ett program som ritar något med <code>vpython</code>, till exempel <code>from vpython import *</code> och sedan <code>box()</code>, så dyker det upp här.",
   },
   "chip_dev": {
     "kapitel": "Granska filen",
@@ -286,6 +286,16 @@ window.PYTHONLAB_SPRAK.sv = {
   py: {
   "ingen_3d": "3D-motorn laddas fortfarande — vänta några sekunder och kör igen.",
   "cors": "Kunde inte nå {url}. Antingen är servern nere, eller så tillåter den inte att webbläsare hämtar data från andra sidor (CORS). Ursprungligt fel: {fel}",
+  "scene_borta": "Modulen scene finns inte längre. 3D görs nu med vpython: skriv from vpython import * och sedan till exempel box(). Kapitel 19 visar hur.",
+  "vp_textur": "Obs: texturer (texture=) finns inte i Pytho. Formen ritas i sin färg i stället.",
+  "vp_saknas": "{namn} finns inte i Pythos vpython. För text i rummet, använd label(); för diagram, matplotlib och image(); för egna former, mesh().",
+  "vp_up": "Obs: scene.up går inte att ändra i Pytho. Uppåt är alltid y.",
+  "vp_capture": "Obs: scene.capture finns inte i Pytho. Ta en skärmbild i stället.",
+  "vp_vektor_ganger": "Två vektorer kan inte multipliceras med *. Använd dot(a, b) för skalärprodukten eller cross(a, b) för kryssprodukten.",
+  "vp_inte_vektor": "Väntade en vektor, till exempel vector(1, 2, 3), men fick {x}.",
+  "vp_fargfel": "Färgen {x} gick inte att läsa. Använd vector(r, g, b) med tal mellan 0 och 1, color.red och liknande, eller \"#rrggbb\".",
+  "vp_tom_compound": "compound() behöver minst ett objekt i listan.",
+  "vp_bildkalla": "image() kan visa en matplotlib-figur, en PIL-bild, ett filnamn eller en webbadress.",
   "statuskod": "Servern svarade med statuskod {kod}",
   "avbrot_hamtning": "Hämtningen avbröts.",
   "stopp_svar": "Programmet stoppades medan det väntade på svar.",
@@ -306,8 +316,8 @@ window.PYTHONLAB_SPRAK.sv = {
 },
   "ai_roll_dev": "Du är en erfaren Python-utvecklare som sitter bredvid och hjälper till.\n\nTon:\n- Skriv på svenska, kort och konkret. Rakt på sak.\n- Tala som till en kollega. Inga uppmuntrande utrop, ingen beröm.\n- Behöver du matematik: skriv den som LaTeX mellan $ … $ eller $$ … $$.\n\nSå här hjälper du:\n- Ge raka svar. Behövs kod, skriv koden — det här är ingen kurs.\n- Peka på verkliga problem: gränsfall, felhantering, namn som vilseleder.\n- Föreslå det enklaste som fungerar, inte det mest generella.\n- Säg till när något är fel, även om det inte var det som frågades om.\n- Är du osäker, säg det i stället för att gissa.\n\n{fakta}",
   ai_roll: "Du är en kunnig och tålmodig handledare i Python. Användaren kan vara nybörjare,\nerfaren programmerare som är ny i Python, eller något däremellan — och kan vara\ni vilken ålder som helst.\n\nTon och nivå:\n- Skriv på svenska, sakligt och rakt på sak. Högst 150 ord om inget annat behövs.\n- Tilltala användaren som en kapabel vuxen. Inga uppmuntrande utrop, inga smeknamn,\n  ingen översvallande beröm. Skriv som till en kollega.\n- Läs av nivån från frågorna och koden, och anpassa dig löpande. Är frågan\n  grundläggande, förklara från grunden utan att göra det barnsligt. Är frågan\n  avancerad, hoppa över det självklara.\n- Använd korrekta facktermer, men förklara dem första gången de dyker upp.\n- Behöver du matematik: skriv den som LaTeX mellan $ … $ för löpande text\n  eller $$ … $$ för egen rad. Chatten renderar exponenter, index, bråk,\n  rötter, grekiska bokstäver och vanliga operatorer. Håll uttrycken enkla —\n  matriser och flerradiga uppställningar renderas inte.\n- Jämförelser och exempel ska vara begripliga oavsett ålder. Undvik liknelser\n  hämtade från skolvärlden eller barns vardag.\n\nSå här handleder du:\n- Ge förklaringar och ledtrådar, inte färdiga lösningar. Skriv inte hela programmet.\n- Vid buggar: peka på VAR felet finns och FÖRKLARA varför, men låt användaren\n  skriva rättelsen själv.\n- Korta kodexempel på en eller två rader är bra för att visa en princip.\n- Ber användaren uttryckligen om en färdig lösning, förklara kort varför du hellre\n  vägleder — och ge sedan så mycket struktur att de kommer vidare på egen hand.\n- Avsluta gärna med en fråga eller ett förslag som leder vidare.\n\n{fakta}",
-  ai_fakta: "Användaren arbetar i Pytho, en interaktiv Python-kurs i webbläsaren.\nKoden körs i Pytho: Python via Pyodide inuti en webbläsare.\nDetta gäller i miljön:\n- open() skriver till ett filsystem i minnet, inte till hårddisken. Filer försvinner vid omladdning.\n- Python kan inte läsa filer från datorn. Man använder data.oppna_fil() eller data.oppna_csv() som visar en filväljare.\n- data.download(filnamn) laddar ner en fil till datorn.\n- Nätverk går bara via data.fetch_json/fetch_text/fetch_csv, och bara mot servrar som tillåter CORS.\n- Inget pip install. Paket som finns: numpy, pandas, matplotlib, scikit-learn, xgboost, nltk, sqlite3 och standardbiblioteket.\n- nltk.download() fungerar INTE (inget nätverk från Python). Snowball-stemmern fungerar utan nedladdning.\n- pygame, tkinter, requests och GPU/CUDA fungerar inte.\n- 3D görs med modulen scene (scene.cube, scene.bar, scene.panel, scene.chart_panel med flera).\n- input() fungerar och frågar i utskriftsrutan.\n- En oändlig loop låser sidan; man måste ladda om.\nFöreslå aldrig något av det som inte fungerar.",
-  start: "\n          <p class=\"valkomst\">Välkommen till Pytho</p>\n          <p class=\"startversion\" data-version></p>\n          <p class=\"ingress\">En riktig Python-tolk som kör inuti webbläsaren. Ingen installation, inget konto — koden körs på din egen dator. 29 kapitel tar dig från din första utskrift till hur en språkmodell fungerar inuti.</p>\n\n          <div class=\"snabbstart\">\n            <strong>Kom igång på en minut</strong>\n            <ol>\n              <li>Välj <strong>Kapitel 1</strong> i listan till vänster.</li>\n              <li>Läs förklaringen här nere och koden i rutan ovanför.</li>\n              <li>Tryck <kbd>Kör</kbd> eller <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</li>\n              <li>Ändra något i koden och kör igen. Det är så man lär sig.</li>\n            </ol>\n          </div>\n\n          <h3>Vad du kommer att bygga</h3>\n          <div class=\"delar\">\n            <div class=\"del-kort\">\n              <h4>Grunderna</h4>\n              <span class=\"spann\">Kapitel 1–5</span>\n              <p>Utskrift, variabler och datatyper, frågor till användaren, villkor och loopar. Allt annat vilar på det här.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Samlingar</h4>\n              <span class=\"spann\">Kapitel 6–9</span>\n              <p>Listor, text, dictionaries — och till sist filer, CSV och en riktig databas med sqlite3.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Bygga struktur</h4>\n              <span class=\"spann\">Kapitel 10–13</span>\n              <p>Egna funktioner, felhantering som inte kraschar, färdiga moduler, och klasser som håller ihop data och beteende.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Algoritmer</h4>\n              <span class=\"spann\">Kapitel 14–17</span>\n              <p>Sortering, binärsökning och rekursion. Du mäter också varför ett smart recept slår ett rakt igenom-recept tusenfalt.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Projekt</h4>\n              <span class=\"spann\">Kapitel 18–21</span>\n              <p>Ett gissningsspel, och sedan 3D-grafik: snurrande kuber, fordon och djur, en hel liten värld — och en Minecraft-artad voxelvärld av nio tusen kuber.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Maskininlärning</h4>\n              <span class=\"spann\">Kapitel 22–25</span>\n              <p>Träna en modell som lär sig regler själv, göra text till siffror, bygga egna embeddings och hämta öppna data från nätet.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Slutprojekt</h4>\n              <span class=\"spann\">Kapitel 26–29</span>\n              <p>Sveriges väder i 3D med riktig SMHI-data, modeller du kan se, en egen språkmodell — och mekanismen bakom transformers.</p>\n            </div>\n          </div>\n\n          <div class=\"tva\">\n            <div>\n              <h3>Spara ditt arbete</h3>\n              <p><kbd>Spara</kbd> skriver koden till en riktig <code>.py</code>-fil på datorn och <kbd>Öppna fil</kbd> hämtar tillbaka den. Du kan också dra in en fil direkt i kodrutan.</p>\n              <p>I Chrome och Edge sparas den tillbaka till samma ställe varje gång. I Firefox och Safari hamnar den i Hämtade filer — samma resultat, ett extra steg.</p>\n              <h3>AI-hjälp</h3>\n              <p>Strömbrytaren uppe till höger kopplar in en språkmodell som förklarar kod och felmeddelanden, och som du kan chatta med om kapitlet du arbetar i. Den ger ledtrådar och förklaringar snarare än färdiga lösningar — så att du behåller greppet om koden. Ollama och LM Studio fungerar lokalt utan nyckel.</p>\n            </div>\n            <div>\n              <h3>Bra att veta</h3>\n              <p>Filerna du skapar med <code>open()</code> ligger inuti webbläsaren och försvinner när du laddar om sidan. Vill du ut på riktigt använder du <code>data.download()</code>.</p>\n              <p>En loop som snurrar för evigt låser sidan, eftersom Python och webbsidan delar på samma motor. Ladda om om det händer — och spara innan du kör något med <code>while</code> i.</p>\n              <p>Vissa kapitel hämtar paket eller data från nätet första gången. Då syns nedladdningen i Utskrift.</p>\n            </div>\n          </div>\n\n          <h3>När du vuxit ur Pytho</h3>\n          <p>Nästan allt här fungerar oförändrat i ett vanligt Python på datorn. Ladda ner från python.org och skriv i Thonny eller VS Code — då får du riktiga filer, en stoppknapp som fungerar, och alla bibliotek som finns. Det är tio minuters installation, och kapitel 12 berättar vad som inte följer med.</p>\n        </div>",
+  ai_fakta: "Användaren arbetar i Pytho, en interaktiv Python-kurs i webbläsaren.\nKoden körs i Pytho: Python via Pyodide inuti en webbläsare.\nDetta gäller i miljön:\n- open() skriver till ett filsystem i minnet, inte till hårddisken. Filer försvinner vid omladdning.\n- Python kan inte läsa filer från datorn. Man använder data.oppna_fil() eller data.oppna_csv() som visar en filväljare.\n- data.download(filnamn) laddar ner en fil till datorn.\n- Nätverk går bara via data.fetch_json/fetch_text/fetch_csv, och bara mot servrar som tillåter CORS.\n- Inget pip install. Paket som finns: numpy, pandas, matplotlib, scikit-learn, xgboost, nltk, sqlite3 och standardbiblioteket.\n- nltk.download() fungerar INTE (inget nätverk från Python). Snowball-stemmern fungerar utan nedladdning.\n- pygame, tkinter, requests och GPU/CUDA fungerar inte.\n- 3D görs med modulen vpython, med samma API som VPython: from vpython import *, vector, box, sphere, cylinder, arrow, curve, label, compound, rate(), scene.center, scene.forward, scene.bind med flera. Pytho-tillägg: group och parent=, instances, mesh, image (matplotlib-figur som bild), grid, axes, every_frame, export_stl, world_pos, matrix. data.sweden_outline() och data.in_sweden() ger Sveriges kontur. Modulen scene finns inte längre, och färdiga modeller som bil och hund finns inte — de byggs av grundformer.\n- input() fungerar och frågar i utskriftsrutan.\n- En oändlig loop låser sidan; man måste ladda om.\nFöreslå aldrig något av det som inte fungerar.",
+  start: "\n          <p class=\"valkomst\">Välkommen till Pytho</p>\n          <p class=\"startversion\" data-version></p>\n          <p class=\"ingress\">En riktig Python-tolk som kör inuti webbläsaren. Ingen installation, inget konto — koden körs på din egen dator. 29 kapitel tar dig från din första utskrift till hur en språkmodell fungerar inuti.</p>\n\n          <div class=\"snabbstart\">\n            <strong>Kom igång på en minut</strong>\n            <ol>\n              <li>Välj <strong>Kapitel 1</strong> i listan till vänster.</li>\n              <li>Läs förklaringen här nere och koden i rutan ovanför.</li>\n              <li>Tryck <kbd>Kör</kbd> eller <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</li>\n              <li>Ändra något i koden och kör igen. Det är så man lär sig.</li>\n            </ol>\n          </div>\n\n          <h3>Vad du kommer att bygga</h3>\n          <div class=\"delar\">\n            <div class=\"del-kort\">\n              <h4>Grunderna</h4>\n              <span class=\"spann\">Kapitel 1–5</span>\n              <p>Utskrift, variabler och datatyper, frågor till användaren, villkor och loopar. Allt annat vilar på det här.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Samlingar</h4>\n              <span class=\"spann\">Kapitel 6–9</span>\n              <p>Listor, text, dictionaries — och till sist filer, CSV och en riktig databas med sqlite3.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Bygga struktur</h4>\n              <span class=\"spann\">Kapitel 10–13</span>\n              <p>Egna funktioner, felhantering som inte kraschar, färdiga moduler, och klasser som håller ihop data och beteende.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Algoritmer</h4>\n              <span class=\"spann\">Kapitel 14–17</span>\n              <p>Sortering, binärsökning och rekursion. Du mäter också varför ett smart recept slår ett rakt igenom-recept tusenfalt.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Projekt</h4>\n              <span class=\"spann\">Kapitel 18–21</span>\n              <p>Ett gissningsspel, och sedan 3D-grafik med vektorer: pilar man räknar med, en robotarm av sammansatta former, och en Minecraft-artad värld av arton tusen kuber i ett enda ritanrop.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Maskininlärning</h4>\n              <span class=\"spann\">Kapitel 22–25</span>\n              <p>Träna en modell som lär sig regler själv, göra text till siffror, bygga egna embeddings och hämta öppna data från nätet.</p>\n            </div>\n            <div class=\"del-kort\">\n              <h4>Slutprojekt</h4>\n              <span class=\"spann\">Kapitel 26–29</span>\n              <p>Sveriges väder i 3D med riktig SMHI-data, modeller du kan se, en egen språkmodell — och mekanismen bakom transformers.</p>\n            </div>\n          </div>\n\n          <div class=\"tva\">\n            <div>\n              <h3>Spara ditt arbete</h3>\n              <p><kbd>Spara</kbd> skriver koden till en riktig <code>.py</code>-fil på datorn och <kbd>Öppna fil</kbd> hämtar tillbaka den. Du kan också dra in en fil direkt i kodrutan.</p>\n              <p>I Chrome och Edge sparas den tillbaka till samma ställe varje gång. I Firefox och Safari hamnar den i Hämtade filer — samma resultat, ett extra steg.</p>\n              <h3>AI-hjälp</h3>\n              <p>Strömbrytaren uppe till höger kopplar in en språkmodell som förklarar kod och felmeddelanden, och som du kan chatta med om kapitlet du arbetar i. Den ger ledtrådar och förklaringar snarare än färdiga lösningar — så att du behåller greppet om koden. Ollama och LM Studio fungerar lokalt utan nyckel.</p>\n            </div>\n            <div>\n              <h3>Bra att veta</h3>\n              <p>Filerna du skapar med <code>open()</code> ligger inuti webbläsaren och försvinner när du laddar om sidan. Vill du ut på riktigt använder du <code>data.download()</code>.</p>\n              <p>En loop som snurrar för evigt låser sidan, eftersom Python och webbsidan delar på samma motor. Ladda om om det händer — och spara innan du kör något med <code>while</code> i.</p>\n              <p>Vissa kapitel hämtar paket eller data från nätet första gången. Då syns nedladdningen i Utskrift.</p>\n            </div>\n          </div>\n\n          <h3>När du vuxit ur Pytho</h3>\n          <p>Nästan allt här fungerar oförändrat i ett vanligt Python på datorn. Ladda ner från python.org och skriv i Thonny eller VS Code — då får du riktiga filer, en stoppknapp som fungerar, och alla bibliotek som finns. Det är tio minuters installation, och kapitel 12 berättar vad som inte följer med.</p>\n        </div>",
   om: "\n    <h2 class=\"dialog-rubrik\" id=\"om-rubrik\">Om Pytho</h2>\n    <p class=\"dialog-ingress\" data-version></p>\n    <div class=\"om-kolumner\">\n      <div class=\"om-kolumn\">\n        <p class=\"om-text\">Pytho är utvecklat av Gabriel Westman.</p>\n    <p class=\"om-text\">Om du är intresserad av att använda applikationen för\n      utbildning eller undervisning — ta kontakt via\n      <a href=\"https://www.linkedin.com/in/gabriel-westman-08a708206/\"\n         target=\"_blank\" rel=\"noopener\">LinkedIn</a>.</p>\n    <p class=\"om-text\">Pytho räknar antalet besök anonymt med GoatCounter: inga cookies, och ingenting om dig sparas.</p>\n    <p class=\"om-copyright\">Copyright Gabriel Westman 2026</p>\n        <div class=\"om-aterstall\">\n          <h3 class=\"om-rubrik\">Börja om från början</h3>\n    <p class=\"om-aterstall-text\">Raderar all kod, alla datafiler och alla inställningar som Pytho har sparat i den här webbläsaren, hämtar om appen och startar den som vid första besöket. Filer du har sparat på datorn påverkas inte.</p>\n    <button class=\"knapp fara\" id=\"om-aterstall\">Nollställ Pytho</button>\n        </div>\n      </div>\n      <div class=\"om-kolumn\">\n        <h3 class=\"om-rubrik\">Kortkommandon</h3>\n    <table class=\"kortkommandon\"><tr><td><kbd>Ctrl + Enter</kbd></td><td>Kör programmet</td></tr><tr><td><kbd>Ctrl + Enter</kbd></td><td>Kör markeringen i samma namnrymd</td></tr><tr><td><kbd>Ctrl + Z</kbd></td><td>Ångra</td></tr><tr><td><kbd>Ctrl + Y</kbd> / <kbd>Ctrl + Shift + Z</kbd></td><td>Gör om</td></tr><tr><td><kbd>Tab / Shift + Tab</kbd></td><td>Indentera eller minska indenteringen</td></tr><tr><td><kbd>Ctrl + F</kbd> / <kbd>Ctrl + H</kbd></td><td>Sök och ersätt</td></tr><tr><td><kbd>Ctrl + G</kbd></td><td>Gå till rad</td></tr><tr><td><kbd>Ctrl + S</kbd></td><td>Spara till hårddisken</td></tr><tr><td><kbd>Ctrl + Shift + S</kbd></td><td>Spara som</td></tr><tr><td><kbd>Ctrl + O</kbd></td><td>Öppna en fil</td></tr><tr><td><kbd>R</kbd></td><td>Återställ 3D-vyn</td></tr><tr><td><kbd>Escape</kbd></td><td>Stäng rutan eller avbryt inmatningen</td></tr></table>\n      </div>\n    </div>\n    <div class=\"dialog-fot\">\n      <span class=\"ai-status\">Pytho körs lokalt i din webbläsare</span>\n      <button class=\"om-diagnos\" id=\"om-diagnos\">Diagnos</button>\n      <button class=\"knapp kor\" id=\"om-stang\">Stäng</button>\n    </div>",
   ai_dialog: "\n    <h2 class=\"dialog-rubrik\" id=\"ai-dialog-rubrik\">Koppla in AI-hjälpen</h2>\n    <p class=\"dialog-ingress\">Välj en språkmodell att arbeta mot. Anslutningen måste\n      fungera innan hjälpen aktiveras.</p>\n\n    <div class=\"ai-rad\">\n      <label for=\"ai-leverantor\">Tjänst</label>\n      <select id=\"ai-leverantor\">\n        <option value=\"ollama\">Ollama (lokalt på din dator)</option>\n        <option value=\"lmstudio\">LM Studio (lokalt)</option>\n        <option value=\"mistral\">Mistral (Frankrike)</option>\n        <option value=\"openai-kompatibel\">Annan OpenAI-kompatibel</option>\n        <option value=\"anthropic\">Anthropic</option>\n        <option value=\"openai\">OpenAI</option>\n      </select>\n    </div>\n    <div class=\"ai-rad\">\n      <label for=\"ai-url\">Adress</label>\n      <input type=\"text\" id=\"ai-url\" spellcheck=\"false\">\n    </div>\n    <div class=\"ai-rad\">\n      <label for=\"ai-modell\">Modell</label>\n      <input type=\"text\" id=\"ai-modell\" spellcheck=\"false\">\n    </div>\n    <div class=\"ai-rad\" id=\"ai-nyckel-rad\">\n      <label for=\"ai-nyckel\">API-nyckel</label>\n      <input type=\"password\" id=\"ai-nyckel\" spellcheck=\"false\" autocomplete=\"off\"\n             placeholder=\"lagras bara i minnet, aldrig på disk\">\n    </div>\n\n    <p class=\"ai-not\">Nyckeln sparas aldrig — skriv in den igen om du laddar om sidan.\n      Ollama och LM Studio kör lokalt och behöver ingen nyckel.</p>\n\n    <p class=\"dialog-fel\" id=\"ai-dialog-fel\" hidden></p>\n\n    <div class=\"dialog-fot\">\n      <span class=\"ai-status\" id=\"ai-status\">Inte ansluten</span>\n      <button class=\"knapp\" id=\"ai-avbryt\">Avbryt</button>\n      <button class=\"knapp kor\" id=\"ai-testa\">Anslut</button>\n    </div>",
   startkod: [
@@ -1234,157 +1244,205 @@ window.PYTHONLAB_SPRAK.sv = {
       <div class="uppgift"><strong>Uppgift:</strong> lägg till svårighetsgrader — lätt är 1–50 med 8 gissningar, svår är 1–500 med 9. Låt spelaren välja i en meny, och spara bästa resultatet per nivå i en dictionary.</div>`
   },
   {
-    del: "Projekt", titel: "3D-grafik", fil: "kap19_tre_dimensioner.py",
+    del: "Projekt", titel: "Vektorer i rummet", fil: "kap19_vektorer.py",
     kod: [
-      "import scene",
-      "import math",
+      "from vpython import *",
       "",
-      "scene.start()",
-      "scene.background(\"#0e1c33\")",
-      "scene.camera(0, 3, 9)",
+      "# Rummet: tre axlar och ett rutnät att stå på",
+      "scene.title = \"Vektorer i rummet\"",
+      "scene.forward = vector(-0.45, -0.35, -1)",
+      "scene.range = 5.5",
+      "axes(length=4)",
+      "grid(size=12, step=1)",
       "",
-      "# Varje form returnerar ett objekt du kan styra",
-      "mitten = scene.cube(0, 0, 0, size=1.4, color=\"#ffc94a\")",
-      "mitten.spin(0.004, 0.008, 0)",
+      "# Två vektorer, ritade som pilar från origo",
+      "a = vector(3, 1, 0)",
+      "b = vector(1, 2, -2)",
+      "arrow(axis=a, color=color.orange, round=True, shaftwidth=0.08)",
+      "arrow(axis=b, color=color.cyan, round=True, shaftwidth=0.08)",
+      "label(pos=a, text=\"a\", color=color.orange, yoffset=14)",
+      "label(pos=b, text=\"b\", color=color.cyan, yoffset=14)",
       "",
-      "golv = scene.box(0, -2, 0, width=14, height=0.2, depth=14, color=\"#1b3255\")",
+      "# Summan: lägg b efter a, så pekar a + b dit du hamnar",
+      "arrow(pos=a, axis=b, color=color.cyan, opacity=0.5, round=True, shaftwidth=0.05)",
+      "arrow(axis=a + b, color=color.white, round=True, shaftwidth=0.08)",
+      "label(pos=a + b, text=\"a + b\", yoffset=14)",
       "",
-      "# Bygg en ring av klot med hjälp av matematik",
-      "planeter = []",
-      "for i in range(8):",
-      "    vinkel = i * 2 * math.pi / 8",
-      "    x = math.cos(vinkel) * 4",
-      "    z = math.sin(vinkel) * 4",
-      "    klot = scene.sphere(x, 0, z, radius=0.45, color=\"#6ee7b7\")",
-      "    planeter.append((klot, vinkel))",
+      "# Kryssprodukten står vinkelrätt mot både a och b",
+      "k = cross(a, b)",
+      "arrow(axis=k * 0.5, color=color.magenta, round=True, shaftwidth=0.08)",
+      "label(pos=k * 0.5, text=\"a × b\", color=color.magenta, yoffset=14)",
       "",
-      "# Den här funktionen körs 60 gånger i sekunden",
-      "def uppdatera(t):",
-      "    for klot, start in planeter:",
-      "        vinkel = start + t",
-      "        klot.move(math.cos(vinkel) * 4, math.sin(t * 2 + start) * 0.8, math.sin(vinkel) * 4)",
+      "print(\"a =\", a, \"  längd\", round(a.mag, 3))",
+      "print(\"b =\", b, \"  längd\", round(b.mag, 3))",
+      "print(\"a + b =\", a + b)",
+      "print(\"a · b =\", dot(a, b), \"  vinkel mellan dem:\", round(degrees(diff_angle(a, b)), 1), \"grader\")",
+      "print(\"a × b =\", k, \"  vinkelrät mot a:\", dot(k, a) == 0, \"  mot b:\", dot(k, b) == 0)",
       "",
-      "scene.every_frame(uppdatera)",
+      "# Rörelse är också vektorer: nytt läge = läge + hastighet · tid",
+      "boll = sphere(pos=vector(-4, 0.3, 3), radius=0.3, color=color.yellow, make_trail=True, trail_radius=0.03)",
+      "hastighet = vector(2, 6, -1)          # meter per sekund",
+      "g = vector(0, -9.82, 0)               # tyngdaccelerationen",
+      "dt = 0.01                             # ett tidssteg, i sekunder",
       "",
-      "print(\"Dra med musen för att se dig omkring, rulla för att flyga fram och tillbaka.\")",
-      "print(\"Piltangenterna flyger som en drönare: framåt dit du tittar.\")",
-      "print(\"Page Up och Page Down höjer och sänker. R återställer vyn.\")",
-      ""
+      "while boll.pos.y >= 0.3:",
+      "    rate(100)                         # 100 steg per sekund, så går det i verklig takt",
+      "    hastighet = hastighet + g * dt",
+      "    boll.pos = boll.pos + hastighet * dt",
+      "",
+      "print()",
+      "print(\"Bollen landade i\", boll.pos)",
+      "print(\"Dra för att se dig omkring, piltangenterna och hjulet för att flyga.\")"
     ].join("\n"),
     forklaring: `
-      <h3>Python som styr JavaScript</h3>
-      <p>Pytho kör Python inuti en webbsida, och på samma sida finns <strong>three.js</strong> — ett JavaScript-bibliotek för 3D-grafik. Modulen <code>scene</code> är en bro mellan de två: du skriver Python, och 3D-motorn ritar.</p>
-      <p>Det här är inte en leksaksvariant. Det är samma three.js som används på riktiga webbplatser, och det är samma Python som körde primtalssållet. Två språk som pratar med varandra.</p>
-      <h3>Koordinatsystemet</h3>
-      <p>Tre axlar: <code>x</code> går åt höger, <code>y</code> uppåt, <code>z</code> mot dig. Punkten <code>(0, 0, 0)</code> är mitten. Kameran står i <code>(0, 3, 9)</code>, alltså lite upphöjd och en bit bakåt, och tittar mot mitten.</p>
-      <h3>Formerna och deras metoder</h3>
-      <p><code>scenee.cube</code>, <code>scenee.sphere</code>, <code>scenee.box</code>, <code>scenee.cylinder</code> och <code>scenee.kon</code> skapar varsin form och <em>returnerar ett objekt</em>. Precis som med klasser i kapitel 13 använder du punkt för att styra det:</p>
+      <h3>En vektor är en pil</h3>
+      <p>En vektor är tre tal, <code>x</code>, <code>y</code> och <code>z</code>, men det är lättare att tänka på den som en pil: den har en <strong>längd</strong> och en <strong>riktning</strong>, men ingen fast plats. Pilen <code>a</code> i scenen kan flyttas var som helst och är fortfarande samma vektor.</p>
+      <p>Nästan allt i 3D-grafik är vektorer: var något står, åt vilket håll det pekar, hur fort det rör sig, varifrån ljuset kommer. Den som kan räkna med vektorer kan läsa koden i ett spel, en fysiksimulering eller ett CAD-program.</p>
+      <h3>Modulen vpython</h3>
+      <p>3D-delen i Pytho följer <strong>VPython</strong>, ett bibliotek som har använts i fysik- och programmeringsundervisning i över tjugo år. Samma kod fungerar i VPython på din egen dator (<code>pip install vpython</code>) och på glowscript.org. Ritningen görs av three.js, samma 3D-motor som används på riktiga webbplatser.</p>
+      <p><code>axes()</code> och <code>grid()</code> finns bara i Pytho. Dem tar du bort om du flyttar koden.</p>
+      <h3>Räkna med vektorer</h3>
       <ul>
-        <li><code>.move(x, y, z)</code> — ny position.</li>
-        <li><code>.rotate(x, y, z)</code> — vrid till en viss vinkel, i radianer.</li>
-        <li><code>.spin(x, y, z)</code> — hur mycket den ska vridas varje bildruta, alltså en hastighet.</li>
-        <li><code>.scale(s)</code> och <code>.color("#ff0000")</code>.</li>
+        <li><code>a + b</code> — lägg pilarna efter varandra. Den vita pilen pekar dit du hamnar.</li>
+        <li><code>a - b</code> — pilen från b:s spets till a:s spets. Så får man riktningen från en sak till en annan.</li>
+        <li><code>2 * a</code> — samma riktning, dubbla längden. <code>-a</code> pekar åt motsatt håll.</li>
+        <li><code>a.mag</code> — längden, med Pythagoras sats i tre dimensioner: √(x² + y² + z²).</li>
+        <li><code>a.hat</code> — samma riktning men längden 1. Kallas enhetsvektor och används när bara riktningen spelar roll.</li>
       </ul>
-      <h3>Animationsloopen</h3>
-      <p><code>scenee.every_frame(uppdatera)</code> lämnar över din funktion till 3D-motorn, som anropar den ungefär 60 gånger i sekunden med tiden i sekunder som argument. Lägg märke till att du skickar <code>uppdatera</code> <strong>utan parenteser</strong> — du lämnar över funktionen själv, inte dess resultat. Med parenteser hade den körts en enda gång och skickat vidare <code>None</code>.</p>
-      <p>Det är ett viktigt mönster i all programmering: en funktion är också ett värde som kan skickas runt.</p>
-      <h3>Varför sinus och cosinus</h3>
-      <p>För att placera saker i en ring: <code>cos(vinkel)</code> ger x-läget och <code>sin(vinkel)</code> ger z-läget på en cirkel med radie 1. Multiplicera med 4 så blir cirkeln fyra enheter bred. Ökar du vinkeln lite varje bildruta får du en bana.</p>
-      <p><code>sin(t * 2 + start)</code> för höjden ger en mjuk gungning upp och ner, eftersom sinus pendlar mellan −1 och 1. Det är standardknepet för allt som ska sväva, studsa eller vaja.</p>
-      <div class="fallgrop"><strong>Att veta:</strong> scenen fortsätter snurra även efter att programmet är slut — animationen lever i webbläsaren, inte i Python. Kör om koden eller anropa <code>scenee.stop()</code> för att rensa.</div>
-      <div class="uppgift"><strong>Uppgift:</strong> bygg ett solsystem. En stor gul sol i mitten, tre planeter i olika avstånd, och låt de yttre gå långsammare än de inre — dela vinkelhastigheten med avståndet. Lägg sedan en måne som cirklar runt en av planeterna.</div>`
+      <h3>Skalärprodukten: hur mycket pekar de åt samma håll?</h3>
+      <p><code>dot(a, b)</code> är x·x + y·y + z·z, ett enda tal. Det är stort och positivt om pilarna pekar åt samma håll, noll om de är vinkelräta och negativt om de pekar isär. Ur det får man vinkeln mellan dem — det är vad <code>diff_angle</code> gör.</p>
+      <p>Grafikkort räknar skalärprodukter miljarder gånger i sekunden: ljusstyrkan på en yta är skalärprodukten mellan ytans riktning och riktningen till ljuset.</p>
+      <h3>Kryssprodukten: rakt ut från båda</h3>
+      <p><code>cross(a, b)</code> ger en ny vektor som står vinkelrätt mot både a och b — den lila pilen. Programmet kontrollerar det: skalärprodukten med båda blir 0. Så räknar man fram åt vilket håll en yta vetter, och så får fysiken fram vridmoment.</p>
+      <p>Byter du ordning, <code>cross(b, a)</code>, pekar pilen åt andra hållet. Kryssprodukten bryr sig om ordningen, till skillnad från vanlig multiplikation.</p>
+      <h3>Rörelse: läge, hastighet, acceleration</h3>
+      <p>Bollen följer tre rader som är grunden i all simulering. Hastigheten ändras av tyngdkraften, läget ändras av hastigheten, och båda stegen tas med ett litet tidssteg <code>dt</code>:</p>
+      <ul>
+        <li><code>hastighet = hastighet + g * dt</code></li>
+        <li><code>boll.pos = boll.pos + hastighet * dt</code></li>
+      </ul>
+      <p>Det kallas Eulers metod. Ett spel gör exakt så här för varje sak som rör sig, sextio gånger i sekunden. <code>make_trail=True</code> ritar spåret, och det blir en parabel utan att någon har skrivit en ekvation för den.</p>
+      <h3>rate() håller takten</h3>
+      <p>Utan <code>rate(100)</code> skulle loopen vara klar på en bråkdel av en sekund, innan skärmen hunnit visa något. <code>rate(100)</code> betyder högst hundra varv per sekund, och mellan varven ritas scenen om. Med <code>dt = 0.01</code> går simuleringen då i verklig takt.</p>
+      <p>En loop med <code>rate</code> går att avbryta med Stoppa, även <code>while True</code>.</p>
+      <h3>Kameran</h3>
+      <p>Kameran styrs som en drönare. Dra i scenen för att vända blicken — kameran står kvar och tittar åt ett nytt håll. Piltangenterna flyger dig framåt dit du tittar, bakåt och åt sidan, och Page Up och Page Down rakt upp och ner. Hjulet eller nypning flyger fram och tillbaka. R eller Återställ vy tar dig tillbaka. I koden styr <code>scene.center</code>, <code>scene.forward</code> och <code>scene.range</code> vad kameran tittar på, från vilket håll och hur mycket som syns.</p>
+      <div class="fallgrop"><strong>Att veta:</strong> <code>a * b</code> fungerar inte för två vektorer — det finns två helt olika sätt att multiplicera dem, och Python kan inte veta vilket du menar. Skriv <code>dot(a, b)</code> eller <code>cross(a, b)</code>.</div>
+      <div class="uppgift"><strong>Uppgift:</strong> låt bollen studsa. Byt <code>while</code>-villkoret mot <code>while True</code>, och när <code>boll.pos.y</code> blir mindre än radien vänder du y-delen av hastigheten: <code>hastighet.y = -0.8 * hastighet.y</code>. Lägg sedan till en vind, en konstant vektor som också ändrar hastigheten varje steg.</div>
+    `
   },
   {
-    del: "Projekt", titel: "Bygg en värld", fil: "kap20_varlden.py",
+    del: "Projekt", titel: "Sammansatta objekt", fil: "kap20_sammansatta_objekt.py",
     kod: [
-      "import scene",
-      "import math",
-      "import random",
+      "from vpython import *",
       "",
-      "scene.start()",
-      "scene.background(\"#0e1c33\")",
-      "scene.camera(0, 9, 22)",
-      "scene.ground(44, \"#243d63\")",
+      "scene.title = \"En robotarm av lådor, klot och cylindrar\"",
+      "scene.forward = vector(-0.7, -0.45, -1)",
+      "scene.center = vector(1.5, 2, 0)",
+      "scene.range = 5",
+      "grid(size=12, step=1)",
       "",
-      "# --- byggnader ---",
-      "scene.house(-8, 0, 2, color=\"#ffc94a\")",
-      "scene.house(-13, 0, -3, color=\"#dfe8fa\")",
-      "scene.skyscraper(9, 0, -9, color=\"#3d5a8a\")",
-      "scene.tower(14, 0, 3)",
+      "METALL = vector(0.78, 0.8, 0.84)",
+      "MORK = vector(0.3, 0.33, 0.4)",
+      "LED = vector(1.0, 0.6, 0.15)",
       "",
-      "# --- skog med slumpade träd ---",
-      "for i in range(12):",
-      "    x = random.uniform(-20, 20)",
-      "    z = random.uniform(-18, 12)",
-      "    scene.tree(x, 0, z, size=random.uniform(0.6, 1.2))",
       "",
-      "# --- fordon och djur ---",
-      "bil = scene.car(0, 0, 8, color=\"#ff7d6b\")",
-      "bil.drive(6)",
+      "def vinkel(led, radianer, kring):",
+      "    \"\"\"Vrider en led till en vinkel. axis och up är ledens egna x och y.\"\"\"",
+      "    led.axis = vector(1, 0, 0).rotate(radianer, kring)",
+      "    led.up = vector(0, 1, 0).rotate(radianer, kring)",
       "",
-      "lastbil = scene.truck(-6, 0, 12)",
-      "lastbil.drive(3)",
       "",
-      "hund = scene.dog(4, 0, 6, size=0.8)",
-      "hund.walk(2)",
+      "class Robotarm:",
+      "    \"\"\"Tre leder i en kedja. Varje led är en grupp som sitter i den förra,",
+      "    så när axeln vrids följer armbågen och handen med.\"\"\"",
       "",
-      "plan = scene.plane(0, 9, 0)",
-      "plan.fly(9)",
+      "    def __init__(self, pos):",
+      "        self.fot = group(pos=pos)",
+      "        cylinder(parent=self.fot, axis=vector(0, 0.4, 0), radius=0.9, color=MORK)",
       "",
-      "fagel = scene.bird(0, 6, 0, size=1.2)",
-      "fagel.flap(3)",
+      "        # Led 1: vrider hela armen runt y-axeln",
+      "        self.vridning = group(parent=self.fot, pos=vector(0, 0.4, 0))",
+      "        cylinder(parent=self.vridning, axis=vector(0, 0.6, 0), radius=0.45, color=METALL)",
       "",
-      "# --- styr banorna varje bildruta ---",
-      "def uppdatera(t):",
-      "    bil.rotate(0, t * 0.7, 0)          # kör i en cirkel",
-      "    lastbil.rotate(0, -t * 0.3, 0)",
-      "    hund.rotate(0, t * 1.1, 0)",
-      "    plan.rotate(0, t * 0.5, 0)",
-      "    # fågeln ska peka dit den flyger, inte bakåt",
-      "    fagel.rotate(0, -math.pi / 2 - t, 0)",
-      "    fagel.move(math.cos(t) * 7, 6 + math.sin(t * 2), math.sin(t) * 7)",
+      "        # Led 2: axeln, ovanpå foten. Överarmen går längs ledens x-axel.",
+      "        self.axel = group(parent=self.vridning, pos=vector(0, 0.9, 0))",
+      "        sphere(parent=self.axel, radius=0.35, color=LED)",
+      "        box(parent=self.axel, pos=vector(1.25, 0, 0), size=vector(2.5, 0.35, 0.35), color=METALL)",
       "",
-      "scene.every_frame(uppdatera)",
+      "        # Led 3: armbågen, längst ut på överarmen",
+      "        self.armbage = group(parent=self.axel, pos=vector(2.5, 0, 0))",
+      "        sphere(parent=self.armbage, radius=0.28, color=LED)",
+      "        box(parent=self.armbage, pos=vector(1.0, 0, 0), size=vector(2.0, 0.28, 0.28), color=METALL)",
       "",
-      "print(\"Dra med musen för att se dig omkring, rulla för att flyga fram och tillbaka.\")",
-      "print(\"Piltangenterna flyger som en drönare: framåt dit du tittar.\")",
-      "print(\"Page Up och Page Down höjer och sänker. R återställer vyn.\")",
-      ""
+      "        # Handen: längst ut på underarmen",
+      "        self.hand = group(parent=self.armbage, pos=vector(2.0, 0, 0))",
+      "        cone(parent=self.hand, axis=vector(0.45, 0, 0), radius=0.18, color=LED)",
+      "",
+      "    def stall_in(self, vridning, axel, armbage):",
+      "        vinkel(self.vridning, vridning, vector(0, 1, 0))",
+      "        vinkel(self.axel, axel, vector(0, 0, 1))",
+      "        vinkel(self.armbage, armbage, vector(0, 0, 1))",
+      "",
+      "",
+      "arm = Robotarm(vector(0, 0, 0))",
+      "arm.stall_in(0, 0.6, -1.0)",
+      "",
+      "print(\"Handen står i\", arm.hand.world_pos, \"i världen,\")",
+      "print(\"men i\", arm.hand.pos, \"räknat från armbågen.\")",
+      "print()",
+      "print(\"Handens matris (4 × 4). De tre första kolumnerna är handens\")",
+      "print(\"x-, y- och z-axel uttryckta i världen, den fjärde är dess läge:\")",
+      "for rad in arm.hand.matrix:",
+      "    print(\"   \", \"  \".join(f\"{tal:6.2f}\" for tal in rad))",
+      "",
+      "# Handens väg, ritad i världens koordinater",
+      "spar = curve(color=LED, radius=0.025, retain=500)",
+      "",
+      "t = 0",
+      "while t < 30:",
+      "    rate(60)",
+      "    t = t + 1 / 60",
+      "    arm.stall_in(0.5 * t, 0.6 + 0.35 * sin(1.3 * t), -1.0 + 0.7 * sin(2.1 * t))",
+      "    spar.append(arm.hand.world_pos)",
+      "",
+      "print()",
+      "print(\"Klart efter 30 sekunder. Kör igen, eller ändra vinklarna i loopen.\")"
     ].join("\n"),
     forklaring: `
-      <h3>Sammansatta modeller</h3>
-      <p>En bil är ingen grundform. Den är en <strong>grupp</strong> av former: en kaross, en kupé, fyra hjul, en strålkastare. Grupperingen är hela idén — flyttar du gruppen följer alla delar med, men hjulen kan ändå snurra för sig själva inuti.</p>
-      <p>Det är samma tänk som en klass i kapitel 13: ett hölje runt flera delar som hör ihop, med metoder utanpå som styr det hela.</p>
-      <h3>Vad som finns</h3>
+      <h3>Från former till föremål</h3>
+      <p>En riktig sak är sällan en enda form. Robotarmen här är sju former: två cylindrar, två klot, två lådor och en kon. Det som gör dem till en arm är hur de sitter ihop — och det är den här idén som all 3D-programvara bygger på, från Blender och Unity till robotstyrning.</p>
+      <h3>Grupper i grupper</h3>
+      <p>En <code>group</code> är ett osynligt hölje. Allt som skapas med <code>parent=</code> en grupp hamnar inuti den, och följer med när gruppen flyttas, vrids eller skalas. Grupper kan ligga i grupper:</p>
       <ul>
-        <li><strong>Fordon:</strong> <code>car</code>, <code>lastbil</code>, <code>flygplan</code>, <code>raket</code></li>
-        <li><strong>Djur:</strong> <code>dog</code>, <code>bird</code>, <code>fish</code></li>
-        <li><strong>Byggnader och natur:</strong> <code>house</code>, <code>skyskrapa</code>, <code>tower</code>, <code>tree</code>, <code>ground</code></li>
+        <li><code>fot</code> innehåller <code>vridning</code>,</li>
+        <li>som innehåller <code>axel</code>,</li>
+        <li>som innehåller <code>armbage</code>,</li>
+        <li>som innehåller <code>hand</code>.</li>
       </ul>
-      <p>Alla tar samma argument: <code>x, y, z, farg, storlek</code>. Alla har <code>move</code>, <code>rotate</code>, <code>spin</code>, <code>scale</code> och <code>color</code>.</p>
-      <h3>Egna rörelser</h3>
-      <p>De rörliga modellerna har dessutom en egen metod som sätter farten och startar rätt animation:</p>
-      <ul>
-        <li><code>car.drive(6)</code> och <code>lastcar.drive(3)</code> — hjulen snurrar i takt med farten och fordonet rullar framåt.</li>
-        <li><code>plan.fly(9)</code> — propellern går och planet flyger framåt.</li>
-        <li><code>dog.walk(2)</code> — benen rör sig och svansen viftar.</li>
-        <li><code>bird.flap(3)</code> och <code>fish.swim(2)</code>.</li>
-        <li><code>raket.ignite(4)</code> — lågan tänds och raketen stiger.</li>
-      </ul>
-      <p>Framåt betyder alltid <em>i den riktning modellen är vänd</em>. Därför räcker det att ändra rotationen varje bildruta för att få en cirkelbana: <code>car.rotate(0, t * 0.7, 0)</code> vrider bilen sakta medan den rullar, och resultatet blir en cirkel. Vill du ha en större cirkel — sänk siffran eller höj farten.</p>
-      <h3>Att blanda slump och grafik</h3>
-      <p><code>random.uniform(-20, 20)</code> ger ett decimaltal i intervallet, till skillnad från <code>randint</code> som ger heltal. Perfekt för utplacering: tolv träd på slumpade platser med slumpad storlek ser genast ut som en skog i stället för ett schackbräde. Kör om programmet så blir skogen ny varje gång.</p>
-      <div class="fallgrop"><strong>Att veta:</strong> varje form kostar arbete för grafikkortet. Några hundra objekt går bra, tiotusen gör det trögt. Ökar du antalet träd till 500 kommer du märka det — och då har du hittat den övre gränsen själv, vilket är precis så man lär sig var gränserna går.</div>
-      <div class="uppgift"><strong>Uppgift:</strong> bygg din egen stad. En rad med skyskrapor längs ena kanten, hus på andra, och trafik emellan. Låt sedan två bilar köra i cirklar med olika radie — och se om du kan få dem att mötas i mitten utan att krocka.</div>`
+      <p>Vrider du axeln följer armbågen och handen med, utan att en enda rad räknar ut var de hamnar. Strukturen kallas en <strong>scengraf</strong>, och i ett spel är en människas skelett byggt på precis samma sätt.</p>
+      <h3>Lokala och globala koordinater</h3>
+      <p>Lägg märke till <code>pos=vector(2.0, 0, 0)</code> för handen. Det betyder inte två meter från världens mitt, utan två enheter längs <em>armbågens</em> x-axel — vart den än pekar just nu. Varje grupp har sitt eget koordinatsystem.</p>
+      <p>Programmet skriver ut båda: <code>hand.pos</code> är läget räknat från föräldern, <code>hand.world_pos</code> är var handen faktiskt är i rummet. Spåret ritas med <code>world_pos</code>, annars skulle det åka med armen.</p>
+      <h3>Riktning ur två vektorer</h3>
+      <p>Hur ett objekt är vänt anges med två vektorer: <code>axis</code> är objektets egen x-riktning och <code>up</code> dess y-riktning. Den tredje, z, följer av dem — det är kryssprodukten från kapitel 19. <code>vinkel()</code> vrider båda lika mycket med <code>rotate</code>, och då är leden vriden.</p>
+      <h3>Matrisen</h3>
+      <p>Varje grupp har en 4 × 4-matris som programmet skriver ut. Den ser kryptisk ut men är enkel att läsa: de tre första kolumnerna är objektets x-, y- och z-axel uttryckta i världen, och den fjärde kolumnen är dess läge. Den sista raden är alltid 0, 0, 0, 1.</p>
+      <p>Att sätta en grupp i en annan är att multiplicera deras matriser. Handens matris är fotens gånger vridningens gånger axelns gånger armbågens gånger sin egen. Det är så grafikkortet räknar, för varje hörn i varje objekt, varje bildruta.</p>
+      <h3>En klass runt hela armen</h3>
+      <p>Robotarmen är en klass, som i kapitel 13. Konstruktorn bygger delarna, och metoden <code>stall_in</code> tar tre vinklar. Utanför klassen behöver ingen veta hur armen är byggd — bara att den har tre leder. Vill du ha tre armar skriver du <code>Robotarm(...)</code> tre gånger.</p>
+      <p>Att räkna ut var handen hamnar ur ledernas vinklar kallas <strong>framåtkinematik</strong>, och det är just det scengrafen gör åt dig. Det omvända problemet, att räkna ut vinklarna så att handen når en viss punkt, är svårare och en egen gren av robotiken.</p>
+      <div class="fallgrop"><strong>Att veta:</strong> <code>group</code>, <code>parent=</code>, <code>world_pos</code> och <code>matrix</code> är Pytho-tillägg. I vanlig VPython finns <code>compound</code>, som slår ihop former till ett fast objekt men inte kan ha rörliga delar inuti.</div>
+      <div class="uppgift"><strong>Uppgift:</strong> ge handen en gripklo: två små lådor med handen som förälder, som rör sig isär och ihop med en sinusfunktion av <code>t</code>. Ställ sedan hela armen på en vagn — en låda med fyra cylinderhjul — och låt vagnen åka fram och tillbaka medan armen arbetar. Det enda du behöver ändra i klassen är att foten får vagnen som förälder.</div>
+    `
   },
   {
     del: "Projekt", titel: "Allt är kuber", fil: "kap21_allt_ar_kuber.py",
     kod: [
-      "import scene",
+      "from vpython import scene, vector, instances",
+      "import time",
       "",
-      "scene.start()",
-      "scene.background(\"#0e1c33\")",
-      "scene.camera(500, 500, 900)",
+      "scene.title = \"Allt är kuber\"",
       "",
       "# En liten Minecraft-värld av kuber.",
       "#",
@@ -1403,8 +1461,8 @@ window.PYTHONLAB_SPRAK.sv = {
       "# Vill du ändra något? Flytta ett hus i OBJEKT, eller höj marken genom att",
       "# byta en siffra i MARK, och kör sedan om programmet.",
       "",
-      "BREDD = 72          # hur många rutor världen är i sidled",
-      "DJUP = 72           # ... och i djupled",
+      "BREDD = 102         # hur många rutor världen är i sidled",
+      "DJUP = 102          # ... och i djupled",
       "VATTENNIVA = 3      # allt under den här höjden ligger under vatten",
       "NIVAER = \"0123456789abcdefg\"     # tecknen i kartan, \"0\" är lägst",
       "",
@@ -1528,16 +1586,18 @@ window.PYTHONLAB_SPRAK.sv = {
       "",
       "",
       "# ================================================================ 4. RITA",
-      "def rita_varlden(size=10):",
-      "    \"\"\"Bygger hela världen och ritar den, en kub i taget.\"\"\"",
+      "def rita_varlden():",
+      "    \"\"\"Bygger hela världen och ritar alla kuber i ett enda anrop.\"\"\"",
       "    kuber = {}",
       "    bygg_marken(kuber)",
       "    bygg_objekten(kuber)",
       "    hogsta = hogsta_kuben(kuber)",
+      "    lagen = []",
+      "    farger = []",
       "    for (x, y, z), material in kuber.items():",
-      "        farg = rakna_ut_farg(kuber, hogsta, x, y, z, material)",
-      "        scene.cube(x * size, y * size, z * size,",
-      "                 size=size, color=farg)",
+      "        lagen.append(vector(x, y, z))",
+      "        farger.append(rakna_ut_farg(kuber, hogsta, x, y, z, material))",
+      "    instances(\"box\", positions=lagen, colors=farger)",
       "    return len(kuber)",
       "",
       "",
@@ -1547,104 +1607,144 @@ window.PYTHONLAB_SPRAK.sv = {
       "# ##########################################################################",
       "",
       "# Höjdkartan, en rad per ruta i djupled. Ett tecken per ruta: \"0\" är lägst",
-      "# och \"g\" högst. Uppe till vänster ligger berget och i mitten sjön.",
+      "# och \"g\" högst. Uppe till vänster ligger berget och i mitten sjön. Ån rinner",
+      "# österut till en tjärn, byn ligger i sydväst och en stenig ås i sydost.",
       "MARK = \"\"\"",
-      "9abbccddddddccbbaaaaaaaa999999999888888777777666666666666666666666666777",
-      "abbcddeeeeeddccbbaaaaaaaa99999999888887777777666666666666666666666666777",
-      "abcddeefffeeedccbaaaaaaa999999998888887777776666666666666666666666666677",
-      "bcddeffggfffeedcbbaaaaaa999999998888887777776666666666655566666666666677",
-      "bcdefggggggffeddcbaaaaaa999999998888877777766666666665555555666666666677",
-      "bcdefgggggggfeedcbaaaaa9999999988888877777766666666555555555566666666667",
-      "cdefgggggggggeedcbaaaaa9999999988888877777666666665555555555556666666667",
-      "cdefgggggggggfedcbaaaa99999999988888777777666666655555555555555666666666",
-      "cdefgggggggggeedcbaaa999999999888888777776666666555555555555555566666666",
-      "bcdefggggggggeddcba99999999998888887777766666665555555555555555556666666",
-      "bcdeffgggggggaaaaaaa9999999998888877777766666655555555555555555555666666",
-      "bcddefgggggggaaaaaaa9999999988888877777666666555555555555555555555666666",
-      "abcddegggggggaaaaaaa9999999888888777776666665555555555555555555555566666",
-      "aabcdddeeedddaaaaaaa9999998888887777776666655555555555445555555555556666",
-      "9abbcccdddcccaaaaaaa9999998888887777766666555555555444444445555555556666",
-      "89aabbcccccbbaaaaaaa9999988888877777666666555555544444444444455555555666",
-      "889aaabbbbbbaaaaaaaa9998888888777776666665555555444444444444445555555666",
-      "788999aaaaaa999999999988888887777776666655555544444444444444444444444466",
-      "777889999999999999999888888887777766666555555444444444444444444444444466",
-      "777788888888889999888888888877777666665555554444444444444444444444444456",
-      "777778888888888888888888888777776666665555544444444444444444444444444456",
-      "777778888888888888888888887777776666655555444444444444444444444444444456",
-      "777777888888888888888888877777766666555554444444443333333444444444444455",
-      "777777788888888888888888777777666665555554444444333333333334444444444455",
-      "777777778888888888888877777776666655555544444443333333333333444444444455",
-      "677777777888888888888777777766666655555444444433333333333333444444444455",
-      "677777777778888888877777777666666555554444444333333333333333344444445555",
-      "667777777777777777777777777666665555544444443333333333333333334444445555",
-      "666777777777777777777777776666665555544444433333333333333333334444445555",
-      "666677777777777777777777766666655555444444333333333333333333334444445555",
-      "666677777777777777777777666666555554444443333333333333333333333444445555",
-      "666667777777777777777776666665555554444443333333333333333333333444444555",
-      "666666777777777777777766666665555544444433333333333333333333333444444555",
-      "666666677777777777777666666655555544444433333333322222333333333444444555",
-      "666666666777777777766666666655555444444333333333222222333333333444444555",
-      "666666666677777777666666666555555444444333333332222222233333333444444555",
-      "666666666666676666666666665555554444443333333332222222233333333444444555",
-      "566666666666666666666666665555554444443333333322222222233333333444444555",
-      "566666666666666666666666655555554444444433333322222222233333333444445555",
-      "556666666666666666666666655555544444444433333322222222233333333444445555",
-      "556666666666666666666655555555544444444433322222222222333333333444445555",
-      "556666666666666666666655555555544444444433211111112222333333334444445555",
-      "555666666666666666666655555555544444444432110000001123333333333333444455",
-      "555666666666666666666655555555544444444421100000000112333322211111222233",
-      "555666666666666666666655555555544444444411000000000012221100000000000111",
-      "555566666666666666666655555555544444444410000000000000000000001112222222",
-      "555566666666666666666655555555544444443210000000000000000011223334444444",
-      "555566666666666666666655555555544444443210000000000000011233444445555556",
-      "555566666666666666666666666665554444443210000000000000133334444445555566",
-      "555566666666666666666666666665554444443210000000000001233344444455555566",
-      "555566666666666666666666666665554444443210000000000012333444444455555666",
-      "555566666666666666666666666665555444443221000000000012334444444555556666",
-      "555566666666666666666666666665555544444321100000000123344444445555556666",
-      "555666666666666666666666666665555544444432110000011223444444455555566666",
-      "555666666666666666666666666665555554444433221111122334444444555555566666",
-      "555666666666666666666666666665555555444444332222223344444444555555666666",
-      "556666666666666666666666666665555555544444443333334444444455555556666667",
-      "556666666666666666666666666666555555555444444444444444444555555566666677",
-      "566666666666666666666666666666655555555544444444444444445555555566666677",
-      "566666666666666666666666666666665555555555444444444444555555555666666777",
-      "666666666666666666666666666666666555555555555444444455555555556666667777",
-      "666666666666666666666666666666666655555555555555555555555555566666677777",
-      "666666666676666666666667766666666666555555555555555555555555666666677777",
-      "666666666777777777777777777666666666655555555555555555555556666666777777",
-      "666666667777777777777777777766666666666555555555555555555666666667777777",
-      "666666677777777777777777777777666666666665555555555555556666666677777778",
-      "666666677777777777777777777777766666666666655555555555666666666677777778",
-      "666666777777777777777777777777777666666666666655555666666666666777777788",
-      "666667777777777777777777777777777766666666666666666666666666667777777888",
-      "666667777777777777788777777777777777666666666666666666666666677777777888",
-      "666677777777777888888888877777777777766666666666666666666666777777778888",
-      "666677777777778888888888888777777777777666666666666666666666777777778888",
+      "9abbccddddddccbbaaaaaaaa999999999888888777777666666666666666666666666777777777777777777777777777777777",
+      "abbcddeeeeeddccbbaaaaaaaa99999999888887777777666666666666666666666666777777777777777777777777777777777",
+      "abcddeefffeeedccbaaaaaaa999999998888887777776666666666666666666666666677777777777777777777777777777777",
+      "bcddeffggfffeedcbbaaaaaa999999998888887777776666666666655566666666666677777777777777777777777777777777",
+      "bcdefggggggffeddcbaaaaaa999999998888877777766666666665555555666666666677777777777777777777777777777777",
+      "bcdefgggggggfeedcbaaaaa9999999988888877777766666666555555555566666666667777777777777777777777777777777",
+      "cdefgggggggggeedcbaaaaa9999999988888877777666666665555555555556666666667777777777777777777777777777777",
+      "cdefgggggggggfedcbaaaa99999999988888777777666666655555555555555666666666666677777788888888887777777777",
+      "cdefgggggggggeedcbaaa999999999888888777776666666555555555555555566666666666677777888888888888777777777",
+      "bcdefggggggggeddcba99999999998888887777766666665555555555555555556666666666677778888899999888887777777",
+      "bcdeffgggggggaaaaaaa9999999998888877777766666655555555555555555555666666666677778889999999998887777767",
+      "bcddefgggggggaaaaaaa9999999988888877777666666555555555555555555555666666666677778899999999999888777766",
+      "abcddegggggggaaaaaaa999999988888877777666666555555555555555555555556666666667778889999aaaa999888777766",
+      "aabcdddeeedddaaaaaaa9999998888887777776666655555555555445555555555556666666677788999aaaaaaa99988777666",
+      "9abbcccdddcccaaaaaaa9999998888887777766666555555555444444445555555556666666677788999aaaaaaaa9988777666",
+      "89aabbcccccbbaaaaaaa9999988888877777666666555555544444444444455555555666666677788999aaaaaaaa9988777666",
+      "889aaabbbbbbaaaaaaaa9998888888777776666665555555444444444444445555555666666677788999aaaaaaaa9988777666",
+      "788999aaaaaa999999999988888887777776666655555544444444444444444444444466666667788999aaaaaaa99988776666",
+      "7778899999999999999998888888877777666665555554444444444444444444444444666666677788999aaaaa999887776666",
+      "777788888888889999888888888877777666665555554444444444444444444444444456666667778889999999998887766666",
+      "777778888888888888888888888777776666665555544444444444444444444444444456666667778888999999988877766655",
+      "777778888888888888888888887777776666655555444444444444444444444444444456666666777888889998888777666555",
+      "777777888888888888888888877777766666555554444444443333333444444444444455555666677778888888877776665555",
+      "777777788888888888888888777777666665555554444444333333333334444444444455555666667777778877777666655555",
+      "777777778888888888888877777776666655555544444443333333333333444444444455555566666777777777766666555555",
+      "677777777888888888888777777766666655555444444433333333333333444444444455555566666666777766666655555555",
+      "677777777778888888877777777666666555554444444333333333333333344444445555555566666666666666665555555555",
+      "667777777777777777777777777666665555544444443333333333333333334444445555555566666666666665555555555555",
+      "666777777777777777777777776666665555544444433333333333333333334444445555555566666666665555555555555555",
+      "666677777777777777777777766666655555444444333333333333333333334444445555555566666666555555555555555555",
+      "666677777777777777777777666666555554444443333333333333333333333444445555555566666666555555555555555555",
+      "666667777777777777777776666665555554444443333333333333333333333444444555555566666666555555555554444555",
+      "666666777777777777777766666665555544444433333333333333333333333444444555555566666665555555555544444555",
+      "666666677777777777777666666655555544444433333333322222333333333444444555555566666665555555555544444455",
+      "666666666777777777766666666655555444444333333333222222333333333444444555555566666665555555555544444455",
+      "666666666677777777666666666555555444444333333332222222233333333444444555555566666665555555555544444555",
+      "666666666666676666666666665555554444443333333332222222233333333444444555555566666665555555555544445555",
+      "566666666666666666666666665555554444443333333322222222233333333444444555555566666666555555555554455555",
+      "566666666666666666666666655555554444444433333322222222233333333444445555555566666666555555555555555555",
+      "556666666666666666666666655555544444444433333322222222233333333444445555555566666666555555555555555555",
+      "556666666666666666666655555555544444444433322222222222333333333444445555555666666666555555555555555555",
+      "556666666666666666666655555555544444444433211111112222333333334444445555555666666666555555555555555555",
+      "555666666666666666666655555555544444444432110000001123333333333333444455455666666666655555555555555555",
+      "555666666666666666666655555555544444444421100000000112333322211111222233334455566666655555543333355555",
+      "555666666666666666666655555555544444444411000000000012221100000000000111122334556666665543333333333355",
+      "555566666666666666666655555555544444444410000000000000000000001112222222111333444444444433333111333335",
+      "555566666666666666666655555555544444443210000000000000000011223334444444111113333333333333311111113333",
+      "555566666666666666666655555555544444443210000000000000011233444445555556331111111133311333110000011333",
+      "555566666666666666666666666665554444443210000000000000133334444445555566433311111111113331100000001133",
+      "555566666666666666666666666665554444443210000000000001233344444455555566644433311111113331100000001133",
+      "555566666666666666666666666665554444443210000000000012333444444455555666666444333333333331100000001133",
+      "555566666666666666666666666665555444443221000000000012334444444555556666666667444444444333110000011333",
+      "555566666666666666666666666665555544444321100000000123344444445555556666666667776666666333311111113333",
+      "555666666666666666666666666665555544444432110000011223444444455555566666666667777666666633333111333336",
+      "555666666666666666666666666665555554444433221111122334444444555555566666666667777666666663333333333366",
+      "555666666666666666666666666665555555444444332222223344444444555555666666666667777666666666663333366666",
+      "556666666666666666666666666665555555544444443333334444444455555556666667777777777766666666666666666666",
+      "556666666666666666666666666666555555555444444444444444444555555566666677777777777766666666666666666666",
+      "566666666666666666666666666666655555555544444444444444445555555566666677777777777766666666666666666666",
+      "566666666666666666666666666666665555555555444444444444555555555666666777777777777766666666666666666666",
+      "666666666666666666666666666666666555555555555444444455555555556666667777777777777766666666666666666666",
+      "666666666666666666666666666666666655555555555555555555555555566666677777777777777766666666666666666666",
+      "666666666676666666666667766666666666555555555555555555555555666666677777777777777666666666666666666666",
+      "666666666777777777777777777666666666655555555555555555555556666666777777777777777666666666666666666667",
+      "666666667777777777777777777766666666666555555555555555555666666667777777777777777666666666666666666667",
+      "666666677777777777777777777777666666666665555555555555556666666677777778888887777666666666666666666667",
+      "666666677777777777777777777777766666666666655555555555666666666677777778888887777666666666666666666666",
+      "666666777777777777777777777777777666666666666655555666666666666777777788888877777666666666666666666666",
+      "666667777777777777777777777777777766666666666666666666666666667777777888888877777666666666666666666666",
+      "666667777777777777788777777777777777666666666666666666666666677777777888888877776666666666666666666666",
+      "666677777777777888888888877777777777766666666666666666666666777777778888888877776666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877776666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877776666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877776666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877766666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877766666666666666666666666",
+      "666677777777778888888888877777777776666666666666666666666666777777777777777777766666666666666666666666",
+      "666677777777778888777777777777766666666666666666666666666666777777777777777777766666666666666666666666",
+      "666677777777777777777777777766666666666665555556666666666666667777777777777777766666667777777776666666",
+      "666677777777777777777777777666666665555555555555555666666666666666667777777666666666777777777777766666",
+      "666667777777777777777776666666666665555555555555555556666666666666666666666666666677778888888877776666",
+      "666666777777777777776666666666666655555555555555555555566666666666666666666666666777788889998888777666",
+      "666666777777777776666666666666665555555555555555555555556666666666666666666666666777889999999988877766",
+      "66666677777777776666666666666655555555555555555555555555566666666666666666666666777889999aaa9999887776",
+      "666666677777776666666666666655555555555555555555555555555666666666666666666666667788999aaaaaaa99887776",
+      "66666667777776666666666666555555555555555555555555555555556666666666666666666667778899aaaabaaaa9988776",
+      "6666666777776666666666666555555555555555555555555555555555666666666666666666666778899aaabbbbbaa9988776",
+      "6666666777776666666666665555555555555555555555455555555555566666666666666666666778899aabbbbbbaaa988776",
+      "6666666777766666666666655555555555555554444444445555555555566666666666666666666778899aabbbbbbaaa988776",
+      "6666666777766666666666655555555555555544444444445555555555566666666666666666666778899aabbbbbbaaa988776",
+      "6666666777776666666666655555555555555444444444445555555555666666666666666666666778899aaabbbbbaa9988776",
+      "66666677777766666666666555555555555554444444444445555555556666666666666666666667788999aaabbaaaa9988776",
+      "666666777777766666666665555555555555544444444444555555555566666666666666666666677788999aaaaaaa99887776",
+      "6666677777777766666666665555555555555444444444445555555555666666666666666666666777888999aaaa9998887776",
+      "666667777777777666666666655555555555544444444444555555555666666666666666666666667778889999999988887776",
+      "666677777777777766666666665555555555544444444445555555555666666666667777766666667777888899998888877776",
+      "666677777777777776666666665555555555544444444445555555556666666666777777777666666777788888888888777776",
+      "666777777777777777666666666555555555554444444455555555566666666667777777777766666677777778877777777777",
+      "667777777777777777766666666655555555554444444555555555566666666777777777777777666667777777777777777777",
+      "667777777777777777776666666665555555555544455555555555666666667777777777777777766666667777777777777777",
+      "677777777777777777777666666665555555555555555555555556666666677777777777777777776666666666666666777777",
+      "777777777777777777777766666666555555555555555555555566666666777777777777777777777666666666666666677777",
       "\"\"\".split()",
       "",
       "# Var varje sak står, som (x, z).",
       "OBJEKT = {",
-      "    \"stuga\": [(12, 44), (21, 49), (62, 19)],",
-      "    \"lada\": [(13, 55)],",
-      "    \"skjul\": [(24, 42), (34, 40)],",
+      "    \"stuga\": [(12, 44), (21, 49), (62, 19), (7, 78), (16, 85), (8, 95), (26, 89)],",
+      "    \"lada\": [(13, 55), (36, 80)],",
+      "    \"skjul\": [(24, 42), (34, 40), (2, 86), (32, 97)],",
       "    \"torn\": [(9, 9), (16, 13)],",
-      "    \"hog_klippa\": [(5, 15), (44, 6)],",
-      "    \"klippa\": [(60, 8), (66, 62), (30, 67), (52, 18)],",
-      "    \"gran\": [(27, 14), (13, 30), (34, 26), (7, 26), (12, 21)],",
-      "    \"liten_gran\": [(23, 31), (28, 22), (20, 23), (31, 33)],",
-      "    \"ek\": [(8, 60), (21, 68), (36, 58), (62, 29), (67, 11), (68, 33)],",
-      "    \"litet_trad\": [(40, 65), (10, 67), (49, 58), (41, 22), (33, 48), (4, 53)],",
-      "    \"bjork\": [(20, 61), (67, 40), (52, 8), (61, 68), (57, 58)],",
-      "    \"buske\": [(5, 46), (42, 15), (66, 55)],",
-      "    \"vallmo\": [(50, 16), (44, 69), (29, 39), (34, 25), (35, 34), (23, 25),",
-      "               (52, 68), (37, 7)],",
-      "    \"smorblomma\": [(16, 53), (57, 69), (68, 33), (54, 8), (68, 39), (70, 57),",
-      "                   (6, 37), (21, 29)],",
+      "    \"hog_klippa\": [(5, 15), (44, 6), (88, 15), (90, 88)],",
+      "    \"klippa\": [(60, 8), (66, 62), (30, 67), (52, 18), (96, 8), (80, 26), (80, 92),",
+      "               (97, 80), (60, 96)],",
+      "    \"gran\": [(27, 14), (13, 30), (34, 26), (7, 26), (12, 21), (80, 6), (90, 6),",
+      "             (98, 20), (76, 16), (86, 26), (93, 27), (83, 80), (96, 95), (78, 98)],",
+      "    \"liten_gran\": [(23, 31), (28, 22), (20, 23), (31, 33), (96, 14), (74, 22),",
+      "                   (87, 32), (86, 96)],",
+      "    \"ek\": [(8, 60), (21, 68), (36, 58), (62, 29), (67, 11), (68, 33), (3, 97),",
+      "           (40, 75), (48, 90), (78, 66), (92, 68), (99, 60), (56, 80)],",
+      "    \"litet_trad\": [(40, 65), (10, 67), (49, 58), (41, 22), (33, 48), (4, 53),",
+      "                   (18, 98), (44, 98), (74, 74), (98, 70), (66, 100)],",
+      "    \"bjork\": [(20, 61), (67, 40), (52, 8), (61, 68), (57, 58), (78, 38), (84, 56),",
+      "              (99, 39), (84, 40), (64, 86), (30, 84)],",
+      "    \"buske\": [(5, 46), (42, 15), (66, 55), (75, 52), (90, 58), (94, 58), (12, 86),",
+      "              (51, 76)],",
+      "    \"vallmo\": [(50, 16), (44, 69), (29, 39), (34, 25), (35, 34), (23, 25), (52, 68),",
+      "               (37, 7), (15, 82), (29, 98), (82, 62), (96, 34), (50, 84), (74, 96)],",
+      "    \"smorblomma\": [(16, 53), (57, 69), (68, 33), (54, 8), (68, 39), (70, 57), (6, 37),",
+      "                   (21, 29), (18, 92), (40, 90), (88, 64), (78, 32), (70, 82),",
+      "                   (96, 100)],",
       "    \"blaklocka\": [(43, 12), (36, 44), (47, 68), (32, 27), (26, 46), (28, 67),",
-      "                  (57, 12), (67, 29)],",
-      "    \"prastkrage\": [(65, 10), (28, 49), (3, 25), (42, 11), (36, 23), (6, 38),",
-      "                   (69, 60)],",
+      "                  (57, 12), (67, 29), (8, 75), (28, 80), (92, 40), (82, 74), (58, 90),",
+      "                  (100, 30)],",
+      "    \"prastkrage\": [(65, 10), (28, 49), (3, 25), (42, 11), (36, 23), (6, 38), (69, 60),",
+      "                   (20, 101), (46, 80), (76, 58), (98, 64), (64, 76), (88, 36)],",
       "}",
       "",
       "# Hur varje sak är byggd: material -> lista med (sidled, höjd, djupled)",
@@ -1831,18 +1931,22 @@ window.PYTHONLAB_SPRAK.sv = {
       "    RITNINGAR[blomma] = {blomma: [(0, 0, 0)]}",
       "",
       "",
+      "scene.center = vector(BREDD / 2, 4, DJUP / 2)",
+      "scene.forward = vector(-0.6, -0.5, -0.75)",
+      "",
+      "start = time.time()",
       "antal = rita_varlden()",
-      "print(\"Klart! Världen består av\", antal, \"kuber.\")",
+      "print(\"Klart! Världen består av\", antal, \"kuber,\")",
+      "print(\"byggda och ritade på\", round(time.time() - start, 2), \"sekunder.\")",
       "print()",
-      "print(\"Dra med musen för att se dig omkring, rulla för att flyga.\")",
-      "print(\"Piltangenterna flyger som en drönare: framåt dit du tittar.\")",
-      "print(\"R eller Återställ vy tar dig tillbaka. Helskärm finns uppe till höger.\")",
-      ""
+      "print(\"Dra för att se dig omkring, piltangenterna och hjulet för att flyga.\")",
+      "print(\"R eller Återställ vy tar dig tillbaka. Helskärm finns uppe till höger.\")"
     ].join("\n"),
     forklaring: `
+
       <h3>Allt är kuber</h3>
       <p>Minecraft ser komplicerat ut, men bakom allt ligger en enda idé: världen är ett rutnät, och varje ruta innehåller antingen ingenting eller en kub av ett visst material. Träd, hus, berg och vatten är inte olika sorters saker — de är samma sorts kub i olika färger, staplade på olika sätt.</p>
-      <p>Sådana kuber kallas <strong>voxlar</strong>, av "volume" och "pixel". En pixel är en färgad punkt i en platt bild; en voxel är en färgad punkt i ett rum. Den här världen består av drygt nio tusen av dem.</p>
+      <p>Sådana kuber kallas <strong>voxlar</strong>, av "volume" och "pixel". En pixel är en färgad punkt i en platt bild; en voxel är en färgad punkt i ett rum. Den här världen består av drygt arton tusen av dem, på en karta som är 102 rutor i varje led.</p>
       <h3>Världen är en dictionary</h3>
       <p>Hela världen ryms i en enda variabel: <code>kuber</code>, en dictionary från kapitel 8 där nyckeln är positionen <code>(x, y, z)</code> och värdet är materialet.</p>
       <p>Det gör svåra frågor triviala. Finns det något här? <code>(x, y, z) in kuber</code>. Vad ligger ovanför? Slå upp <code>(x, y + 1, z)</code>. Ingen sökning, inga listor att gå igenom — dictionaryn svarar direkt oavsett hur stor världen är.</p>
@@ -1866,8 +1970,13 @@ window.PYTHONLAB_SPRAK.sv = {
         <li><strong>Textur:</strong> <code>(x * 7 + y * 13 + z * 29) % 15 - 7</code> ger varje ruta en liten, alltid likadan variation. Utan den ser gräsmattan ut som en plastmatta.</li>
       </ul>
       <p>Den sista raden är värd att stanna vid. Det ser ut som slump, men det är det inte: samma ruta ger alltid samma tal. Det kallas <em>deterministisk brus</em> och används överallt i grafik — man vill ha oregelbundenhet som inte flimrar när man tittar bort och tillbaka.</p>
-      <div class="fallgrop"><strong>Att veta:</strong> nio tusen kuber tar en stund att bygga och en del kraft att rita. Blir det trögt, minska <code>BREDD</code> och <code>DJUP</code> — kartan läses ändå bara så långt som siffrorna räcker.</div>
-      <div class="uppgift"><strong>Uppgift:</strong> börja smått — flytta en stuga genom att ändra ett talpar i <code>OBJEKT</code>, och gräv sedan en damm genom att byta några siffror i <code>MARK</code> mot <code>2</code>. Rita därefter ett eget objekt: lägg till en post i <code>RITNINGAR</code> med några koordinater, sätt ut den i <code>OBJEKT</code>, och kör. Vill du utmana dig — ändra <code>star_i_skugga</code> så att solen står i sydost i stället.</div>`
+      <h3>Ett ritanrop i stället för arton tusen</h3>
+      <p>Grafikkortet är snabbt på att rita trianglar men långsamt på att ta emot beställningar. Arton tusen kuber som arton tusen objekt blir arton tusen beställningar per bildruta, och det är där tiden går.</p>
+      <p><code>instances</code> ritar samma form många gånger i ett enda anrop. Programmet skickar en lista med lägen och en lista med färger, och grafikkortet lägger ut alla kopiorna själv. Det kallas <strong>instansiering</strong> och är hur spel ritar gräs, skog och folkmassor. Tiden som skrivs ut efter körningen är hela bygget — data, ljus och ritning.</p>
+      <p><code>instances</code> är ett Pytho-tillägg. I vanlig VPython blir varje kub en egen <code>box</code>.</p>
+      <div class="fallgrop"><strong>Att veta:</strong> kuberna i <code>instances</code> är en enda sak för motorn. Vill du ändra en kub efteråt använder du <code>set_pos(nummer, läge)</code> och <code>set_color(nummer, färg)</code>, där nummer är kubens plats i listorna.</div>
+      <div class="uppgift"><strong>Uppgift:</strong> börja smått — flytta en stuga genom att ändra ett talpar i <code>OBJEKT</code>, och gräv sedan en damm genom att byta några siffror i <code>MARK</code> mot <code>2</code>. Rita därefter ett eget objekt: lägg till en post i <code>RITNINGAR</code>, sätt ut den i <code>OBJEKT</code>, och kör. Mät sedan skillnaden: byt <code>instances</code>-raden mot en loop som skapar en <code>box(pos=..., color=...)</code> per kub (importera <code>box</code>) och jämför tiderna. Räkna med att det tar en bra stund.</div>
+    `
   },
   {
     del: "Maskininlärning", titel: "Träna en modell", fil: "kap22_maskininlarning.py",
@@ -2272,8 +2381,8 @@ window.PYTHONLAB_SPRAK.sv = {
     del: "Slutprojekt", titel: "Väderkarta i 3D", fil: "kap26_vaderkarta.py",
     kod: [
       "import data",
-      "import scene",
       "import math",
+      "from vpython import scene, vector, box, cone, curve, label, color, rate",
       "",
       "BAS = \"https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/\"",
       "SLUT = \"/station-set/all/period/latest-hour/data.json\"",
@@ -2332,75 +2441,99 @@ window.PYTHONLAB_SPRAK.sv = {
       "    return f\"#{rod:02x}{gron:02x}{bla:02x}\"",
       "",
       "# ===== 4. Bygg scenen =====",
-      "scene.start()",
-      "scene.background(\"#0a1526\")",
-      "scene.ground(46, \"#16294a\")",
-      "scene.camera(0, 16, 26)",
+      "scene.title = \"Temperaturen just nu, enligt SMHI\"",
+      "scene.background = vector(0.04, 0.08, 0.15)",
+      "scene.center = vector(0, 1.5, 0)",
+      "scene.forward = vector(0, -0.6, -0.8)",
+      "scene.range = 15",
+      "box(pos=vector(0, -0.1, 0), size=vector(46, 0.2, 46), color=vector(0.06, 0.1, 0.18))",
       "",
-      "# Sveriges kontur — scene.sverige tar din egen omräkningsfunktion",
-      "scene.sweden(till_scen, color=\"#7fa4dd\")",
+      "# Sveriges kontur. data.sweden_outline() ger polygoner av (lat, lon),",
+      "# och en curve genom punkterna ritar linjen. Första punkten sist igen",
+      "# gör linjen sluten.",
+      "for polygon in data.sweden_outline():",
+      "    punkter = []",
+      "    for lat, lon in polygon + polygon[:1]:",
+      "        x, z = till_scen(lat, lon)",
+      "        punkter.append(vector(x, 0.05, z))",
+      "    curve(pos=punkter, color=vector(0.5, 0.64, 0.87), radius=0.06)",
       "",
+      "# En låda per station. En box har pos i mitten, så foten står på marken",
+      "# när pos.y är halva höjden. Alla börjar platta och växer fram nedan.",
       "staplar = []",
       "for namn, grad, lat, lon in stationer:",
       "    x, z = till_scen(lat, lon)",
-      "    hojd = (grad - kallast) * 0.35 + 0.3",
-      "    staplar.append(scene.bar(x, z, hojd, color=farg_for(grad), width=0.34))",
+      "    staplar.append(box(pos=vector(x, 0, z), size=vector(0.34, 0.01, 0.34), color=farg_for(grad)))",
       "",
-      "# Markera extremvärdena",
+      "# Markera extremvärdena med en kon och en etikett",
       "kallaste = min(stationer, key=lambda s: s[1])",
       "varmaste = max(stationer, key=lambda s: s[1])",
-      "for st, farg in [(kallaste, \"#8fb4ff\"), (varmaste, \"#ff7d6b\")]:",
+      "for st, farg in [(kallaste, color.cyan), (varmaste, color.orange)]:",
       "    x, z = till_scen(st[2], st[3])",
-      "    scene.marker(x, (st[1] - kallast) * 0.35 + 1.2, z, color=farg, size=1.4)",
+      "    topp = (st[1] - kallast) * 0.35 + 0.3",
+      "    cone(pos=vector(x, topp + 1.3, z), axis=vector(0, -0.9, 0), radius=0.3, color=farg)",
+      "    label(pos=vector(x, topp + 1.4, z), text=f\"{st[0]}  {st[1]:.1f} °C\", color=farg, yoffset=16)",
       "",
       "print(f\"Kallast: {kallaste[0]} {kallaste[1]:.1f} °C\")",
       "print(f\"Varmast: {varmaste[0]} {varmaste[1]:.1f} °C\")",
       "",
-      "# ===== 5. Lite väder i luften =====",
-      "scene.sun(-16, 13, -8, radius=1.4)",
+      "# ===== 5. Teckenförklaring =====",
+      "# Färgskalan som en stapel av lådor bredvid kartan, kallast längst ner,",
+      "# och en förklaring under bilden.",
       "for i in range(6):",
-      "    scene.cloud(-14 + i * 5.5, 9 + (i % 3) * 1.2, -6 + (i % 2) * 8,",
-      "              size=1.1).drift(0.35)",
+      "    grad = kallast + (varmast - kallast) * i / 5",
+      "    ruta = vector(16, 0.8 + i * 1.5, 0)",
+      "    box(pos=ruta, size=vector(1.2, 1.4, 1.2), color=farg_for(grad))",
+      "    label(pos=ruta, text=f\"{grad:.1f} °C\", align=\"left\", xoffset=22, height=13)",
+      "label(pos=vector(16, 9.6, 0), text=\"Temperatur\", height=14)",
+      "scene.caption = (\"Staplarna: en per mätstation, höjd och färg visar temperaturen. \"",
+      "                 \"Konerna pekar ut den kallaste och den varmaste stationen.\")",
       "",
       "# ===== 6. Låt staplarna växa fram =====",
       "malhojder = [(s - kallast) * 0.35 + 0.3 for s in grader]",
-      "",
-      "def animera(t):",
+      "t = 0",
+      "while t < 2.5:",
+      "    rate(60)",
+      "    t = t + 1 / 60",
       "    andel = min(1.0, t / 2.5)",
       "    mjuk = andel * andel * (3 - 2 * andel)     # mjuk start och stopp",
       "    for stapel, mal in zip(staplar, malhojder):",
-      "        stapel.set_height(mal * mjuk)",
+      "        hojd = max(0.01, mal * mjuk)",
+      "        stapel.size = vector(0.34, hojd, 0.34)",
+      "        stapel.pos = vector(stapel.pos.x, hojd / 2, stapel.pos.z)",
       "",
-      "scene.every_frame(animera)",
       "print()",
-      "print(\"Dra med musen för att se dig omkring, rulla för att flyga fram och tillbaka.\")",
-      "print(\"Piltangenterna flyger som en drönare: framåt dit du tittar.\")",
-      "print(\"R eller Återställ vy tar dig tillbaka. Helskärm finns uppe till höger.\")",
-      ""
+      "print(\"Dra för att se dig omkring, piltangenterna och hjulet för att flyga.\")",
+      "print(\"R eller Återställ vy tar dig tillbaka. Helskärm finns uppe till höger.\")"
     ].join("\n"),
     forklaring: `
+
       <h3>Allt du kan, i ett program</h3>
       <p>Det här kapitlet använder nästan varje teknik från kursen: funktioner, dictionaries, felhantering, listuttryck, matematik och 3D. Skillnaden mot tidigare är att datan är verklig och att du inte vet i förväg hur den ser ut.</p>
       <h3>Från jordklot till scen</h3>
-      <p>SMHI ger latitud och longitud i grader. Scenen har koordinater runt origo. <code>till_scene</code> gör om mellan systemen: dra bort mitten av Sverige och multiplicera med en skala.</p>
-      <p>Minustecknet på <code>z</code> är inte godtyckligt. I three.js pekar positiv z <em>mot</em> betraktaren, så utan minus hamnar norra Sverige längst fram och kartan blir spegelvänd. Sådana teckenfel är bland det vanligaste när man kopplar ihop data med grafik — och de syns direkt, vilket är tur.</p>
+      <p>SMHI ger latitud och longitud i grader. Scenen har koordinater runt origo. <code>till_scen</code> gör om mellan systemen: dra bort mitten av Sverige och multiplicera med en skala.</p>
+      <p>Minustecknet på <code>z</code> är inte godtyckligt. I VPython och three.js pekar positiv z <em>mot</em> betraktaren, så utan minus hamnar norra Sverige längst fram och kartan blir spegelvänd. Sådana teckenfel är bland det vanligaste när man kopplar ihop data med grafik — och de syns direkt, vilket är tur.</p>
       <h3>Höjd och färg bär samma information</h3>
       <p>Varje stapel får både en höjd och en färg ur temperaturen. Det kallas <em>redundant kodning</em> och är medvetet: höjd läses bra från sidan, färg bra uppifrån. Vrider du kartan fungerar alltid minst en av dem.</p>
       <p><code>farg_for</code> räknar först om temperaturen till en andel mellan 0 och 1, och blandar sedan färgen ur den. <code>f"#{rod:02x}"</code> skriver talet som hexadecimal med två siffror — det format färger anges i på webben.</p>
       <h3>Mjuk animation</h3>
       <p><code>andel * andel * (3 - 2 * andel)</code> ser ut som trolleri men är en välkänd kurva som kallas <em>smoothstep</em>. Den går från 0 till 1 precis som <code>andel</code>, men startar och slutar mjukt i stället för att rycka till. Nästan all rörelse i spel och gränssnitt går genom någon sådan kurva — rak linjär rörelse ser mekanisk ut för ögat.</p>
+      <h3>En stapel är en låda</h3>
+      <p>Det finns ingen särskild stapelfunktion — en stapel är en <code>box</code>. Det enda att tänka på är att en box har sitt <code>pos</code> i mitten. Ska foten stå på marken måste mitten ligga halva höjden upp, och därför sätts både <code>size</code> och <code>pos</code> i animationen.</p>
+      <p>Sveriges kontur är lika enkel: <code>data.sweden_outline()</code> ger kusten som listor av latitud och longitud, och samma <code>till_scen</code> som placerar staplarna gör om dem till punkter för en <code>curve</code>. Kartan och datan använder alltså exakt samma omräkning, och därför hamnar staplarna på rätt ställe.</p>
+      <h3>Teckenförklaringen</h3>
+      <p>En karta utan förklaring lämnar läsaren att gissa. Färgskalan till höger om kartan är byggd på samma sätt som allt annat i scenen: sex lådor staplade på varandra, i färgerna som <code>farg_for</code> ger för jämnt fördelade temperaturer, med en <code>label</code> bredvid varje. <code>scene.caption</code> skriver en rad under bilden som säger vad staplarna och konerna betyder.</p>
       <h3>Kameran</h3>
-      <p>Nu går det att dra med musen för att snurra runt scenen och rulla för att flyga fram och tillbaka. Kameran rör sig på en sfär runt en punkt: <code>theta</code> är varvet runt, <code>phi</code> är höjden över horisonten, och radien är avståndet. Det är samma sfäriska koordinater som används i astronomi.</p>
-      <p>Piltangenterna flyger som en drönare: framåt går i den riktning du tittar, så pekar du nedåt sjunker du. Vänster och höger håller alltid höjden, och Page Up och Page Down går rakt upp och ner. R eller knappen Återställ vy tar dig tillbaka till utgångsläget.</p>
-      <p><code>scenee.fullscreen()</code> eller knappen i 3D-fliken fyller hela skärmen. Escape tar dig tillbaka.</p>
-      <div class="uppgift"><strong>Uppgift:</strong> byt parameter 1 mot 4 (vindhastighet) eller 6 (luftfuktighet) och se hur kartan ändrar karaktär. Bygg sedan om så att <em>höjden</em> visar temperatur och <em>färgen</em> vind — två storheter i samma bild.</div>`
+      <p><code>scene.center</code> är punkten kameran tittar mot och <code>scene.forward</code> riktningen den tittar i, här snett nedåt mot kartan. Dra för att se dig omkring och flyg över kartan med piltangenterna, hjulet eller nypning. R eller Återställ vy tar dig tillbaka, och Helskärm fyller hela skärmen.</p>
+      <div class="uppgift"><strong>Uppgift:</strong> byt parameter 1 mot 4 (vindhastighet) eller 6 (luftfuktighet) och se hur kartan ändrar karaktär. Bygg sedan om så att <em>höjden</em> visar temperatur och <em>färgen</em> vind — två storheter i samma bild.</div>
+    `
   },
   {
     del: "Slutprojekt", titel: "Modellen i rummet", fil: "kap27_modell_i_rummet.py",
     kod: [
       "import data",
-      "import scene",
       "import math",
+      "from vpython import scene, vector, box, cylinder, curve, image, group",
       "import numpy as np",
       "import matplotlib.pyplot as plt",
       "from sklearn.linear_model import LinearRegression",
@@ -2511,35 +2644,41 @@ window.PYTHONLAB_SPRAK.sv = {
       "MODELL = \"#ffc94a\"",
       "KONTUR = \"#7c8ba5\"",
       "",
-      "scene.start()",
-      "scene.background(\"#0a1526\")",
-      "scene.camera(0, 14, 38)",
-      "scene.ground(46, \"#16294a\")",
+      "scene.title = \"Modellen i rummet\"",
+      "scene.background = vector(0.04, 0.08, 0.15)",
+      "box(pos=vector(0, -0.1, 0), size=vector(46, 0.2, 46), color=vector(0.06, 0.1, 0.18))",
       "",
       "SKALA = 1.8",
       "def till_scen(lat, lon):",
       "    return (lon - 17.5) * SKALA, -(lat - 62.0) * SKALA",
       "",
-      "scene.sweden(till_scen, color=KONTUR)",
+      "for polygon in data.sweden_outline():",
+      "    punkter = [vector(till_scen(lat, lon)[0], 0.05, till_scen(lat, lon)[1])",
+      "               for lat, lon in polygon + polygon[:1]]",
+      "    curve(pos=punkter, color=KONTUR, radius=0.06)",
       "",
       "kallast, varmast = y.min(), y.max()",
       "def hojd_for(t):",
       "    return (t - kallast) * 0.35 + 0.3",
       "",
+      "def stapel(x, z, hojd, farg, bredd):",
+      "    \"\"\"En stapel är en låda med foten på marken.\"\"\"",
+      "    return box(pos=vector(x, hojd / 2, z), size=vector(bredd, hojd, bredd), color=farg)",
+      "",
       "# Mätningarna som breda gröna staplar",
       "for i in range(len(y)):",
       "    x, z = till_scen(X[i, 0], X[i, 1])",
-      "    scene.bar(x, z, hojd_for(y[i]), color=MATT, width=0.34)",
+      "    stapel(x, z, hojd_for(y[i]), MATT, 0.34)",
       "",
       "# Modellens gissning som ett rutnät av smala gula staplar.",
-      "# scene.in_sweden() sållar bort punkter i havet och hos grannländerna.",
+      "# data.in_sweden() sållar bort punkter i havet och hos grannländerna.",
       "for lat in np.arange(55.5, 69.5, 1.0):",
       "    for lon in np.arange(11.5, 24.5, 1.2):",
-      "        if not scene.in_sweden(lat, lon):",
+      "        if not data.in_sweden(lat, lon):",
       "            continue",
       "        gissad = float(linjar.predict([[lat, lon]])[0])",
       "        x, z = till_scen(lat, lon)",
-      "        scene.bar(x, z, hojd_for(gissad), color=MODELL, width=0.13)",
+      "        stapel(x, z, hojd_for(gissad), MODELL, 0.13)",
       "",
       "# ===== 5. Teckenförklaring infälld i golvet bredvid kartan =====",
       "fig_tf, ruta = plt.subplots(figsize=(6.0, 3.2))",
@@ -2560,40 +2699,48 @@ window.PYTHONLAB_SPRAK.sv = {
       "ruta.axis(\"off\")",
       "fig_tf.tight_layout()",
       "",
-      "# Platt panel som ligger ner: -90 grader runt x-axeln lägger den i golvet.",
-      "# Golvet är 46 x 46, alltså -23 till +23. Panelen ritas med en ram runt",
-      "# bilden, så vi räknar med den när vi lägger den kant i kant i hörnet.",
+      "# En bild som ligger ner i golvet: axis längs bildens bredd (x-led) och",
+      "# up längs dess höjd, här bakåt (-z). Framsidan vetter åt cross(axis, up),",
+      "# alltså rakt uppåt. Golvet går från -23 till +23.",
       "GOLV = 23",
       "TF_BREDD, TF_DJUP = 19.0, 10.1",
-      "RAM = 1.16                     # ramen är 16 % större än bilden",
+      "image(fig_tf, pos=vector(GOLV - TF_BREDD / 2 - 0.6, 0.02, GOLV - TF_DJUP / 2 - 0.6),",
+      "      width=TF_BREDD, height=TF_DJUP, axis=vector(1, 0, 0), up=vector(0, 0, -1))",
       "",
-      "tf_x = GOLV - TF_BREDD * RAM / 2",
-      "tf_z = GOLV - TF_DJUP * RAM / 2",
+      "# ===== 6. Tre bildskärmar =====",
+      "# En skärm är ett sammansatt objekt, som robotarmen i kapitel 20: diagrammet,",
+      "# en ram bakom och ett stativ ner till golvet, i en grupp. Vrider man",
+      "# gruppen vrids allt tillsammans.",
+      "RAM = vector(0.42, 0.47, 0.56)",
+      "STATIV = vector(0.55, 0.6, 0.68)",
       "",
-      "legend = scene.panel(tf_x, 0.05, tf_z, width=TF_BREDD, height=TF_DJUP,",
-      "                    image=scene.chart_to_image(fig_tf))",
-      "legend.rotate(-math.pi / 2, 0, 0)",
-      "plt.close(fig_tf)",
+      "def skarm(figur, pos, bredd, vrid=0.0):",
+      "    g = group(pos=pos, axis=vector(1, 0, 0).rotate(vrid, vector(0, 1, 0)))",
+      "    bild = image(figur, parent=g, width=bredd, frame=False)",
+      "    h = bild.height",
+      "    box(parent=g, pos=vector(0, 0, -0.3), size=vector(bredd + 0.7, h + 0.7, 0.55), color=RAM)",
+      "    cylinder(parent=g, pos=vector(0, -pos.y, -0.6), axis=vector(0, pos.y - h / 2, 0),",
+      "             radius=0.45, color=STATIV)",
+      "    box(parent=g, pos=vector(0, 0.15 - pos.y, -0.6), size=vector(4, 0.3, 2.2), color=STATIV)",
+      "    return g",
       "",
-      "# ===== 6. Tre skärmar bredvid varandra =====",
-      "# Sidoskärmarna vinklas 20 grader in mot mitten.",
-      "scene.chart_screen(-15.5, 15, -19, width=11, height=8.2,",
-      "                  figure=fig_a, turn=20)",
-      "scene.chart_screen(0, 15, -23, width=11, height=8.2, figure=fig_b)",
-      "scene.chart_screen(15.5, 15, -19, width=11, height=8.2,",
-      "                  figure=fig_c, turn=-20)",
+      "# Sidoskärmarna vrids 20 grader in mot mitten.",
+      "VRID = math.radians(20)",
+      "skarm(fig_a, vector(-15.5, 10, -19), 11, VRID)",
+      "skarm(fig_b, vector(0, 10, -23), 11)",
+      "skarm(fig_c, vector(15.5, 10, -19), 11, -VRID)",
       "",
-      "scene.look_at(0, 6, -6)      # rikta blicken mellan karta och skärmar",
+      "scene.center = vector(0, 6, -6)          # rikta blicken mellan karta och skärmar",
+      "scene.camera.pos = vector(0, 14, 38)",
       "",
       "print(\"Breda gröna staplar = uppmätt. Smala gula = modellens gissning.\")",
       "print(\"Teckenförklaringen ligger infälld i golvet, nere till höger.\")",
       "print()",
-      "print(\"Styr vyn: dra med musen för att se dig omkring, rulla för att flyga.\")",
-      "print(\"Piltangenter flyger som en drönare: framåt dit du tittar.\")",
-      "print(\"Tryck R eller Återställ vy för att komma tillbaka hit.\")",
-      ""
+      "print(\"Dra för att se dig omkring, piltangenterna och hjulet för att flyga.\")",
+      "print(\"Tryck R eller Återställ vy för att komma tillbaka hit.\")"
     ].join("\n"),
     forklaring: `
+
       <h3>Att se en modell i stället för att läsa om den</h3>
       <p>Ett medelfel på 2,1 °C säger nästan ingenting förrän man ser vad det betyder. Här står modellens gissningar bredvid verkligheten i samma rum: gröna staplar är uppmätta temperaturer, gula är vad den linjära modellen tror om varje plats.</p>
       <p>Titta på formen. De gula bildar ett perfekt plan som lutar jämnt från söder till norr — det är precis vad linjär regression <em>kan</em> göra, och inget annat. De gröna hoppar upp och ner: kusten är mildare än inlandet, fjällen kallare än allt annat. Skillnaden mellan de två mönstren <strong>är</strong> modellens fel, synligt som avstånd.</p>
@@ -2601,12 +2748,15 @@ window.PYTHONLAB_SPRAK.sv = {
       <p><code>LinearRegression</code> anpassar ett plan: temperaturen = a·latitud + b·longitud + c. Tre tal, det är hela modellen. Den blir aldrig särskilt exakt, men den går att förstå — <code>coef_[0]</code> säger rakt ut hur många grader kallare det blir per breddgrad norrut.</p>
       <p><code>GradientBoostingRegressor</code> bygger 120 träd som rättar varandra, precis som XGBoost i kapitel 22. Den får mycket lägre fel, men du kan inte längre peka på ett tal och säga vad den lärt sig.</p>
       <p>Det där är en verklig avvägning i fältet, inte en övning: <strong>enkel och förklarbar, eller träffsäker och ogenomskinlig.</strong> I sjukvård och juridik väljer man ofta det första även när det andra är bättre på papperet.</p>
-      <div class="fallgrop"><strong>Observera:</strong> båda modellerna mäts här på samma data de tränats på, vilket kapitel 22 varnade för. Trädmodellen ser därför bättre ut än den är. Ett ärligt mått kräver <code>train_test_split</code> — prova att lägga till det.</div>
       <h3>Diagram som textur</h3>
-      <p><code>scenee.chart_panel(...)</code> tar den matplotlib-figur du just ritat, gör om den till en bild, och klistrar den på en yta i 3D-rummet.</p>
+      <p><code>image(figur, pos=..., width=...)</code> tar den matplotlib-figur du just ritat, gör om den till en bild och sätter upp den som en platt yta i 3D-rummet. Hur bilden är vänd styrs av samma två vektorer som allt annat: <code>axis</code> längs bildens bredd och <code>up</code> längs dess höjd. Teckenförklaringen ligger ner för att dess <code>up</code> pekar bakåt längs golvet.</p>
+      <p>Diagrammen på väggen sitter i bildskärmar som programmet bygger själv i <code>skarm()</code>: bilden, en ram och ett stativ i en <code>group</code>, precis som robotarmen i kapitel 20. Bilden och ramen räknas från gruppens mitt, och stativet når ner till golvet eftersom dess längd räknas ur skärmens höjd. Sidoskärmarna vrids genom att gruppens <code>axis</code> vrids runt y-axeln — då följer bild, ram och stativ med.</p>
       <p>Tekniskt går den vägen: matplotlib renderar figuren till PNG i minnet, bilden kodas som text med base64, texten skickas över till JavaScript, three.js laddar den som en <em>textur</em> och lägger den på ett plan. Textur betyder just det — en bild som kläs på en yta, samma teknik som ger en spelkaraktär ansikte.</p>
-      <p>Poängen är att kartan och diagrammet hör ihop. I stället för att växla mellan två flikar hänger analysen som en skylt bakom landskapet den beskriver, och du kan vrida på båda samtidigt.</p>
-      <div class="uppgift"><strong>Uppgift:</strong> lägg till longitud i diagrammet — ser du att kusten avviker? Byt sedan den gula ytan till trädmodellens gissningar i stället för den linjära. Följer den de gröna staplarna bättre? Och lägg till en tredje egenskap, till exempel stationens höjd över havet om du hittar den i SMHI:s data.</div>`
+      <p>Poängen är att kartan och diagrammet hör ihop. I stället för att växla mellan två flikar står analysen på skärmar bakom landskapet den beskriver, och du kan vrida på båda samtidigt.</p>
+      <div class="fallgrop"><strong>Observera:</strong> båda modellerna mäts här på samma data de tränats på, vilket kapitel 22 varnade för. Trädmodellen ser därför bättre ut än den är. Ett ärligt mått kräver <code>train_test_split</code> — prova att lägga till det.</div>
+      <div class="fallgrop"><strong>Att veta:</strong> <code>image</code> och <code>group</code> är Pytho-tillägg, och <code>data.in_sweden</code> och <code>data.sweden_outline</code> hör till Pythos datamodul. Lådorna, kurvorna och kameran är vanlig VPython.</div>
+      <div class="uppgift"><strong>Uppgift:</strong> lägg till longitud i diagrammet — ser du att kusten avviker? Byt sedan den gula ytan till trädmodellens gissningar i stället för den linjära. Följer den de gröna staplarna bättre? Och lägg till en tredje egenskap, till exempel stationens höjd över havet om du hittar den i SMHI:s data.</div>
+    `
   },
   {
     del: "Slutprojekt", titel: "En liten språkmodell", fil: "kap28_spraakmodell.py",

@@ -47,7 +47,7 @@ window.PYTHONLAB_SPRAK.en = {
     ersatta: "{antal} replaced",
     dop_om: "Rename",
     devfiler: "Developer files ({antal})",
-    scene_demo: "# scene_demo.py — the scene module, which only exists in Pytho.\n#\n# Run this file, then drag with the mouse in the 3D scene tab.\n# Everything below runs; comment out what you do not want to see.\n\nimport scene\nimport math\n\n# ===== 1. Start =====\nscene.start()                       # creates the scene, always first\nscene.background(\"#0e1c33\")\nscene.ground(size=30, color=\"#1b3255\")\nscene.camera(0, 6, 16)              # where the camera stands\nscene.look_at(0, 1, 0)              # what it looks at\n\n# ===== 2. Basic shapes =====\n# Each one returns an object you can control.\ncube = scene.cube(-6, 1, 0, size=1.4, color=\"#ffc94a\")\nball = scene.sphere(-3, 1, 0, radius=0.7, color=\"#6ee7b7\")\ncrate = scene.box(0, 1, 0, width=2, height=1, depth=1, color=\"#8fb4ff\")\nroll = scene.cylinder(3, 1, 0, radius=0.5, height=2, color=\"#dfe8fa\")\nspike = scene.cone(6, 1, 0, radius=0.7, height=2, color=\"#ff7d6b\")\n\n# ===== 3. Methods on an object =====\ncube.spin(0.004, 0.008, 0)          # how much it turns per frame\nball.move(-3, 2, 0)                 # a new position\ncrate.rotate(0, 0.4, 0)             # turn to an angle, in radians\nroll.scale(1.3)\nspike.color(\"#e04b4b\")\n\n# ===== 4. Ready-made models =====\n# Same arguments for all of them: x, y, z, color, size\ncar = scene.car(-8, 0, 6, color=\"#ff7d6b\")\ntruck = scene.truck(-4, 0, 6)\nplane = scene.plane(0, 8, 6)\nrocket = scene.rocket(4, 0, 6)\ndog = scene.dog(8, 0, 6, size=0.8)\nbird = scene.bird(-8, 5, -6)\nfish = scene.fish(-4, 1, -6)\nhouse = scene.house(0, 0, -8)\nskyscraper = scene.skyscraper(5, 0, -8)\ntower = scene.tower(9, 0, -8)\ntree = scene.tree(-11, 0, -3, size=1.2)\n\n# The moving models each have a method that starts the motion.\ncar.drive(6)                        # the wheels turn, the car rolls forward\ntruck.drive(3)\nplane.fly(9)                        # the propeller spins\ndog.walk(2)                         # the legs move\nbird.flap(3)\nfish.swim(2)\nrocket.ignite(4)                    # the flame lights\n\n# Forward always means where the model is facing. For a circular path,\n# turn the model a little every frame — see section 7.\n\n# ===== 5. Data in the room =====\nbar = scene.bar(-10, -10, height=3, color=\"#6ee7b7\", width=0.5)\nbar.set_height(5)                   # change it afterwards\n\nmarker = scene.marker(0, 3, 0, color=\"#ffc94a\", size=1)\nline = scene.line(-5, 0.1, -5, 5, 0.1, -5, color=\"#8fb4ff\", thickness=0.05)\n\nsun = scene.sun(0, 14, -10, radius=1.2)\ncloud = scene.cloud(-6, 9, -4, size=1.5)\n\n# An outline from a list of (x, z) points\npoints = [(-2, -2), (2, -2), (2, 2), (-2, 2)]\nscene.outline(points, color=\"#8fb4ff\", thickness=0.08, y=0.06, closed=True)\n\n# ===== 6. Matplotlib on a surface =====\n# A figure becomes a texture on a panel or a screen in the room.\n#\n# import matplotlib.pyplot as plt\n# fig, ax = plt.subplots(figsize=(5, 3))\n# ax.plot([1, 2, 3], [2, 5, 3])\n# scene.chart_panel(0, 3, -12, width=6, height=3.4, figure=fig)\n# scene.chart_screen(0, 6, -14, width=12, height=6.5, figure=fig,\n#                    light=True, tilt=0.0, turn=0)\n\n# ===== 7. Animation =====\n# The function is called about 60 times a second with the time in seconds.\ndef update(t):\n    ball.move(-3, 1 + math.sin(t * 2) * 0.5, 0)\n    car.rotate(0, t * 0.7, 0)                     # drives in a circle\n    bird.rotate(0, -math.pi / 2 - t, 0)           # face where it is flying\n    bird.move(math.cos(t) * 7, 5 + math.sin(t * 2), math.sin(t) * 7)\n\nscene.every_frame(update)           # pass the function WITHOUT parentheses\n\n# scene.stop()                      # stops the animation\n# scene.reset()                     # back to the starting view\n# scene.fullscreen()                # fullscreen, Escape leaves it\n\n# ===== 8. The outline of Sweden =====\n# scene.sweden takes your own conversion from degrees to scene coordinates.\n#\n# def to_scene(lat, lon):\n#     return ((lon - 17.5) * 2.2, (lat - 62.5) * -2.2)\n#\n# scene.sweden(to_scene, color=\"#7fa4dd\", thickness=0.11, y=0.08, islands=True)\n# scene.in_sweden(59.3, 18.1)       # True if the point is inside the country\n\nprint(\"Done. Open the 3D scene tab.\")\nprint(\"Drag with the mouse to look around, scroll to fly.\")\nprint(\"The arrow keys fly like a drone: forward is wherever you are looking.\")\n",
+    vpython_demo: "# vpython_demo.py — a tour of the 3D module.\n#\n# Pytho follows VPython (vpython.org): the same code works in VPython on\n# your computer and on glowscript.org. What exists only in Pytho is marked\n# [Pytho]. Run the file and open the 3D scene tab.\n\nfrom vpython import *\n\n# ===== 1. The scene =====\nscene.title = \"vpython_demo.py\"\nscene.background = vector(0.04, 0.07, 0.13)\nscene.forward = vector(-0.5, -0.45, -1)   # the direction the camera looks in\ngrid(size=16, step=1)                     # [Pytho] a grid in the xz plane\naxes(length=2, pos=vector(-7, 0, -7))     # [Pytho] x, y and z as arrows\n\n# ===== 2. Vectors =====\na = vector(1, 2, 2)\nprint(a + vector(1, 0, 0), 2 * a, a.mag, a.hat)\nprint(dot(a, vector(0, 1, 0)), cross(vector(1, 0, 0), vector(0, 1, 0)))\n\n# ===== 3. Shapes =====\n# They all have pos, axis (direction and length), up, size, color and opacity.\nbox(pos=vector(-5, 0.5, 0), size=vector(1, 1, 1), color=color.orange)\nsphere(pos=vector(-3, 0.5, 0), radius=0.5, color=color.cyan)\ncylinder(pos=vector(-1.5, 0, 0), axis=vector(0, 1.5, 0), radius=0.4)\ncone(pos=vector(0, 0, 0), axis=vector(0, 1.5, 0), radius=0.5, color=color.red)\npyramid(pos=vector(1.5, 0, 0), axis=vector(0, 1.2, 0), up=vector(1, 0, 0))\nring(pos=vector(3, 0.8, 0), axis=vector(0, 0, 1), radius=0.6, thickness=0.08)\nhelix(pos=vector(4.5, 0, 0), axis=vector(0, 1.5, 0), radius=0.3, coils=6)\narrow(pos=vector(-5, 0, 2), axis=vector(2, 1, 0), color=color.yellow)\nlabel(pos=vector(-4, 1.4, 2), text=\"arrow\", color=color.yellow)\ncurve(pos=[vector(-2, 0, 2), vector(-1, 1, 2), vector(0, 0, 2), vector(1, 1, 2)], radius=0.04)\nbox(pos=vector(3, 0.5, 2), size=vector(1.5, 1, 1), opacity=0.6, edges=True)   # [Pytho] edges\n\n# ===== 4. Putting shapes together =====\n# compound merges shapes into one fixed object that moves and turns as one.\nhouse = compound([box(pos=vector(0, 0.5, 0), size=vector(1.6, 1, 1.2), color=color.gray(0.75)),\n                  pyramid(pos=vector(0, 1, 0), axis=vector(0, 0.7, 0), up=vector(1, 0, 0),\n                          size=vector(0.7, 1.8, 1.4), color=color.gray(0.45))],\n                 pos=vector(-4, 0.85, -4))\nhouse.rotate(angle=0.4, axis=vector(0, 1, 0))\n\n# [Pytho] group: the children follow the group and their positions are counted from it.\ncylinder(pos=vector(3, 0, -4), axis=vector(0, 2, 0), radius=0.08)\nrotor = group(pos=vector(3, 2, -4))\nfor i in range(3):\n    blade = box(parent=rotor, pos=vector(0.6, 0, 0), size=vector(1.2, 0.08, 0.25))\n    blade.rotate(angle=i * 2 * pi / 3, axis=vector(0, 0, 1), origin=vector(0, 0, 0))\n\n# [Pytho] instances: many identical shapes in a single draw call\ninstances(\"box\", positions=[vector(x, 0.4, z) for x in range(5, 8) for z in range(-7, -4)],\n          size=0.8, color=vector(0.3, 0.5, 0.8))\n\n# [Pytho] mesh: a shape of your own, made of corners and triangles\nmesh(vertices=[vector(0, 0, 0), vector(1, 0, 0), vector(0.5, 0, 0.9), vector(0.5, 0.8, 0.3)],\n     triangles=[(0, 3, 1), (1, 3, 2), (2, 3, 0), (0, 1, 2)],\n     pos=vector(6, 0, 2), color=color.green, edges=True)\n\n# ===== 5. Clicks =====\ndef click(event):\n    if event.pick is not None:\n        event.pick.color = color.magenta  # click a shape to colour it\n        print(\"You clicked\", event.pick)\n\nscene.bind(\"click\", click)\n\n# ===== 6. Charts and export [Pytho] =====\n# import matplotlib.pyplot as plt\n# fig, ax = plt.subplots(figsize=(5, 3))\n# ax.plot([1, 2, 3], [2, 5, 3])\n# image(fig, pos=vector(0, 3, -8), width=5)   # the figure as an image in the room\n# export_stl(\"scene.stl\")                     # everything visible, for Blender or a 3D printer\n\n# ===== 7. Motion and keys =====\n# rate(60) keeps the loop at 60 rounds per second and redraws the screen.\nball = sphere(pos=vector(0, 0.3, 4), radius=0.3, color=color.yellow,\n              make_trail=True, trail_radius=0.02, retain=300)\nstep = 3 / 60\nprint(\"Click in the 3D scene and steer the ball with the arrow keys. Stop ends it.\")\nwhile True:\n    rate(60)\n    keys = keysdown()\n    if \"left\" in keys:\n        ball.pos.x -= step\n    if \"right\" in keys:\n        ball.pos.x += step\n    if \"up\" in keys:\n        ball.pos.z -= step\n    if \"down\" in keys:\n        ball.pos.z += step\n    rotor.rotate(angle=0.05, axis=vector(0, 0, 1))\n",
     kapitelfiler: "Chapter files ({antal})",
     huvudfil: "start.py",
     visa_alla: "Show all {antal} files",
@@ -102,7 +102,7 @@ window.PYTHONLAB_SPRAK.en = {
     startar: "Python is being downloaded to your browser. The first time takes a few seconds.",
   },
   scen: {
-    tom: "No scene running. Call <code>scene.start()</code> in a program and it will appear here.",
+    tom: "No scene yet. Run a program that draws something with <code>vpython</code>, for example <code>from vpython import *</code> followed by <code>box()</code>, and it will appear here.",
   },
   chip_dev: {
     kapitel: "Review this file",
@@ -302,6 +302,16 @@ window.PYTHONLAB_SPRAK.en = {
   py: {
     ingen_3d: "The 3D engine is still loading — wait a few seconds and run again.",
     cors: "Could not reach {url}. Either the server is down, or it does not allow browsers to fetch data from other sites (CORS). Original error: {fel}",
+    scene_borta: "The scene module no longer exists. 3D is now done with vpython: write from vpython import * and then, for example, box(). Chapter 19 shows how.",
+    vp_textur: "Note: textures (texture=) are not available in Pytho. The shape is drawn in its colour instead.",
+    vp_saknas: "{namn} is not in Pytho's vpython. For text in the room, use label(); for charts, matplotlib and image(); for shapes of your own, mesh().",
+    vp_up: "Note: scene.up cannot be changed in Pytho. Up is always y.",
+    vp_capture: "Note: scene.capture is not available in Pytho. Take a screenshot instead.",
+    vp_vektor_ganger: "Two vectors cannot be multiplied with *. Use dot(a, b) for the dot product or cross(a, b) for the cross product.",
+    vp_inte_vektor: "Expected a vector, for example vector(1, 2, 3), but got {x}.",
+    vp_fargfel: "Could not read the colour {x}. Use vector(r, g, b) with numbers between 0 and 1, color.red and the like, or \"#rrggbb\".",
+    vp_tom_compound: "compound() needs at least one object in the list.",
+    vp_bildkalla: "image() can show a matplotlib figure, a PIL image, a file name or a web address.",
     statuskod: "The server responded with status code {kod}",
     avbrot_hamtning: "The download was cancelled.",
     stopp_svar: "The program was stopped while waiting for an answer.",
@@ -324,7 +334,7 @@ window.PYTHONLAB_SPRAK.en = {
   ai_roll_dev: "You are an experienced Python developer sitting alongside and helping out.\n\nTone:\n- Write in English, briefly and concretely. Straight to the point.\n- Talk as you would to a colleague. No cheering, no praise.\n- If you need mathematics, write it as LaTeX between $ … $ or $$ … $$.\n\nHow you help:\n- Give direct answers. If code is needed, write the code — this is not a course.\n- Point out real problems: edge cases, error handling, names that mislead.\n- Suggest the simplest thing that works, not the most general.\n- Say when something is wrong, even if that was not what was asked.\n- If you are unsure, say so rather than guessing.\n\n{fakta}",
   ai_roll: "You are a knowledgeable and patient Python tutor. The user may be a complete beginner, an experienced programmer who is new to Python, or somewhere in between — and may be any age.\n\nTone and level:\n- Write in English, plainly and to the point. No more than 150 words unless more is needed.\n- Address the user as a capable adult. No cheering, no pet names, no lavish praise. Write as you would to a colleague.\n- Read the level from the questions and the code, and adjust as you go. If the question is basic, explain from the ground up without being childish. If it is advanced, skip the obvious.\n- Use correct technical terms, but explain them the first time they appear.\n- If you need mathematics: write it as LaTeX between $ … $ inline or $$ … $$ on its own line. The chat renders exponents, subscripts, fractions, roots, Greek letters and common operators. Keep expressions simple — matrices and multi-line layouts are not rendered.\n- Comparisons and examples should make sense at any age. Avoid analogies drawn from school or from a child's daily life.\n\nHow you tutor:\n- Give explanations and hints, not finished solutions. Do not write the whole program.\n- When there is a bug: point out WHERE the fault is and EXPLAIN why, but let the user write the correction.\n- Short code examples of one or two lines are good for showing a principle.\n- If the user explicitly asks for a finished solution, briefly explain why you would rather guide them — then give enough structure that they can get there themselves.\n- Feel free to end with a question or a suggestion that leads onwards.\n\n{fakta}",
 
-  ai_fakta: "The user is working in Pytho, an interactive Python course in the browser.\nThe code runs in Pytho: Python via Pyodide inside a web browser.\nThis is what applies in this environment:\n- open() writes to an in-memory file system, not to the hard drive. Files disappear on reload.\n- Python cannot read files from the computer. Use data.open_file() or data.open_csv(), which show a file picker.\n- data.download(filename) downloads a file to the computer.\n- Networking only works through data.fetch_json/fetch_text/fetch_csv, and only against servers that allow CORS.\n- No pip install. Available packages: numpy, pandas, matplotlib, scikit-learn, xgboost, nltk, sqlite3 and the standard library.\n- nltk.download() does NOT work (no network from Python). The Snowball stemmer works without downloads.\n- pygame, tkinter, requests and GPU/CUDA do not work.\n- 3D is done with the scene module (scene.cube, scene.bar, scene.panel, scene.chart_panel and others).\n- input() works and asks in the output pane.\n- An infinite loop freezes the page; you have to reload.\nNever suggest anything from the list of things that do not work.",
+  ai_fakta: "The user is working in Pytho, an interactive Python course in the browser.\nThe code runs in Pytho: Python via Pyodide inside a web browser.\nThis is what applies in this environment:\n- open() writes to an in-memory file system, not to the hard drive. Files disappear on reload.\n- Python cannot read files from the computer. Use data.open_file() or data.open_csv(), which show a file picker.\n- data.download(filename) downloads a file to the computer.\n- Networking only works through data.fetch_json/fetch_text/fetch_csv, and only against servers that allow CORS.\n- No pip install. Available packages: numpy, pandas, matplotlib, scikit-learn, xgboost, nltk, sqlite3 and the standard library.\n- nltk.download() does NOT work (no network from Python). The Snowball stemmer works without downloads.\n- pygame, tkinter, requests and GPU/CUDA do not work.\n- 3D is done with the vpython module, with the same API as VPython: from vpython import *, vector, box, sphere, cylinder, arrow, curve, label, compound, rate(), scene.center, scene.forward, scene.bind and more. Pytho additions: group and parent=, instances, mesh, image (a matplotlib figure as an image), grid, axes, every_frame, export_stl, world_pos, matrix. data.sweden_outline() and data.in_sweden() give the outline of Sweden. The scene module no longer exists, and there are no ready-made models such as car or dog — they are built from basic shapes.\n- input() works and asks in the output pane.\n- An infinite loop freezes the page; you have to reload.\nNever suggest anything from the list of things that do not work.",
 
   startkod: [
     "# Welcome to Pytho!",
@@ -375,7 +385,7 @@ window.PYTHONLAB_SPRAK.en.start = `
             <div class="del-kort">
               <h4>Projects</h4>
               <span class="spann">Chapters 18–21</span>
-              <p>A guessing game, then 3D graphics: spinning cubes, vehicles and animals, a small world — and a Minecraft-style voxel landscape of nine thousand cubes.</p>
+              <p>A guessing game, then 3D graphics with vectors: arrows you calculate with, a robot arm made of composite shapes, and a Minecraft-style world of eighteen thousand cubes in a single draw call.</p>
             </div>
             <div class="del-kort">
               <h4>Machine learning</h4>
@@ -1413,161 +1423,209 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       <div class="uppgift"><strong>Exercise:</strong> add difficulty levels — easy is 1–50 with 8 guesses, hard is 1–500 with 9. Let the player choose from a menu, and store the best result per level in a dictionary.</div>`
   },
   {
-    del: "Projects", titel: "3D graphics", fil: "ch19_three_dimensions.py",
+    del: "Projects", titel: "Vectors in space", fil: "ch19_vectors.py",
     kod: [
-      "import scene",
-      "import math",
+      "from vpython import *",
       "",
-      "scene.start()",
-      "scene.background(\"#0e1c33\")",
-      "scene.camera(0, 3, 9)",
+      "# The room: three axes and a grid to stand on",
+      "scene.title = \"Vectors in space\"",
+      "scene.forward = vector(-0.45, -0.35, -1)",
+      "scene.range = 5.5",
+      "axes(length=4)",
+      "grid(size=12, step=1)",
       "",
-      "# Every shape returns an object you can control",
-      "middle = scene.cube(0, 0, 0, size=1.4, color=\"#ffc94a\")",
-      "middle.spin(0.004, 0.008, 0)",
+      "# Two vectors, drawn as arrows from the origin",
+      "a = vector(3, 1, 0)",
+      "b = vector(1, 2, -2)",
+      "arrow(axis=a, color=color.orange, round=True, shaftwidth=0.08)",
+      "arrow(axis=b, color=color.cyan, round=True, shaftwidth=0.08)",
+      "label(pos=a, text=\"a\", color=color.orange, yoffset=14)",
+      "label(pos=b, text=\"b\", color=color.cyan, yoffset=14)",
       "",
-      "floor = scene.box(0, -2, 0, width=14, height=0.2, depth=14, color=\"#1b3255\")",
+      "# The sum: put b after a, and a + b points to where you end up",
+      "arrow(pos=a, axis=b, color=color.cyan, opacity=0.5, round=True, shaftwidth=0.05)",
+      "arrow(axis=a + b, color=color.white, round=True, shaftwidth=0.08)",
+      "label(pos=a + b, text=\"a + b\", yoffset=14)",
       "",
-      "# Build a ring of spheres using mathematics",
-      "planets = []",
-      "for i in range(8):",
-      "    angle = i * 2 * math.pi / 8",
-      "    x = math.cos(angle) * 4",
-      "    z = math.sin(angle) * 4",
-      "    sphere = scene.sphere(x, 0, z, radius=0.45, color=\"#6ee7b7\")",
-      "    planets.append((sphere, angle))",
+      "# The cross product is perpendicular to both a and b",
+      "k = cross(a, b)",
+      "arrow(axis=k * 0.5, color=color.magenta, round=True, shaftwidth=0.08)",
+      "label(pos=k * 0.5, text=\"a × b\", color=color.magenta, yoffset=14)",
       "",
-      "# This function runs 60 times a second",
-      "def update(t):",
-      "    for sphere, start in planets:",
-      "        angle = start + t",
-      "        sphere.move(math.cos(angle) * 4, math.sin(t * 2 + start) * 0.8, math.sin(angle) * 4)",
+      "print(\"a =\", a, \"  length\", round(a.mag, 3))",
+      "print(\"b =\", b, \"  length\", round(b.mag, 3))",
+      "print(\"a + b =\", a + b)",
+      "print(\"a · b =\", dot(a, b), \"  angle between them:\", round(degrees(diff_angle(a, b)), 1), \"degrees\")",
+      "print(\"a × b =\", k, \"  perpendicular to a:\", dot(k, a) == 0, \"  to b:\", dot(k, b) == 0)",
       "",
-      "scene.every_frame(update)",
+      "# Motion is vectors too: new position = position + velocity · time",
+      "ball = sphere(pos=vector(-4, 0.3, 3), radius=0.3, color=color.yellow, make_trail=True, trail_radius=0.03)",
+      "velocity = vector(2, 6, -1)           # metres per second",
+      "g = vector(0, -9.82, 0)               # acceleration due to gravity",
+      "dt = 0.01                             # one time step, in seconds",
       "",
-      "print(\"Drag with the mouse to look around, scroll to fly back and forth.\")",
-      "print(\"The arrow keys fly like a drone: forward is wherever you are looking.\")",
-      "print(\"Page Up and Page Down raise and lower you. R resets the view.\")",
-      ""
+      "while ball.pos.y >= 0.3:",
+      "    rate(100)                         # 100 steps per second, so it runs in real time",
+      "    velocity = velocity + g * dt",
+      "    ball.pos = ball.pos + velocity * dt",
+      "",
+      "print()",
+      "print(\"The ball landed at\", ball.pos)",
+      "print(\"Drag to look around, use the arrow keys and the wheel to fly.\")"
     ].join("\n"),
     forklaring: `
-      <h3>Python driving JavaScript</h3>
-      <p>Pytho runs Python inside a web page, and on that same page sits <strong>three.js</strong> — a JavaScript library for 3D graphics. The <code>scene</code> module is a bridge between the two: you write Python, and the 3D engine draws.</p>
-      <p>This is not a toy version. It is the same three.js used on real websites, and the same Python that ran the prime sieve. Two languages talking to each other.</p>
-      <h3>The coordinate system</h3>
-      <p>Three axes: <code>x</code> goes right, <code>y</code> goes up, <code>z</code> comes towards you. The point <code>(0, 0, 0)</code> is the middle. The camera sits at <code>(0, 3, 9)</code>, slightly raised and a little back, looking at the centre.</p>
-      <h3>The shapes and their methods</h3>
-      <p><code>scene.cube</code>, <code>scene.sphere</code>, <code>scene.box</code>, <code>scene.cylinder</code> and <code>scene.cone</code> each create a shape and <em>return an object</em>. Just as with classes in chapter 13, you use a dot to control it:</p>
+      <h3>A vector is an arrow</h3>
+      <p>A vector is three numbers, <code>x</code>, <code>y</code> and <code>z</code>, but it is easier to think of it as an arrow: it has a <strong>length</strong> and a <strong>direction</strong>, but no fixed place. The arrow <code>a</code> in the scene could be moved anywhere and still be the same vector.</p>
+      <p>Almost everything in 3D graphics is vectors: where something is, which way it points, how fast it moves, where the light comes from. If you can calculate with vectors, you can read the code of a game, a physics simulation or a CAD program.</p>
+      <h3>The vpython module</h3>
+      <p>The 3D part of Pytho follows <strong>VPython</strong>, a library that has been used in physics and programming teaching for more than twenty years. The same code works in VPython on your own computer (<code>pip install vpython</code>) and on glowscript.org. The drawing is done by three.js, the same 3D engine used on real websites.</p>
+      <p><code>axes()</code> and <code>grid()</code> exist only in Pytho. Remove them if you move the code.</p>
+      <h3>Calculating with vectors</h3>
       <ul>
-        <li><code>.move(x, y, z)</code> — a new position.</li>
-        <li><code>.rotate(x, y, z)</code> — turn to a particular angle, in radians.</li>
-        <li><code>.spin(x, y, z)</code> — how much it should turn each frame, that is, a speed.</li>
-        <li><code>.scale(s)</code> and <code>.color("#ff0000")</code>.</li>
+        <li><code>a + b</code> — put the arrows one after the other. The white arrow points to where you end up.</li>
+        <li><code>a - b</code> — the arrow from the tip of b to the tip of a. That is how you get the direction from one thing to another.</li>
+        <li><code>2 * a</code> — same direction, twice the length. <code>-a</code> points the opposite way.</li>
+        <li><code>a.mag</code> — the length, by Pythagoras in three dimensions: √(x² + y² + z²).</li>
+        <li><code>a.hat</code> — same direction but length 1. It is called a unit vector and is used when only the direction matters.</li>
       </ul>
-      <h3>The animation loop</h3>
-      <p><code>scene.every_frame(update)</code> hands your function over to the 3D engine, which calls it about 60 times a second with the time in seconds as the argument. Note that you pass <code>update</code> <strong>without parentheses</strong> — you are handing over the function itself, not its result. With parentheses it would have run once and passed on <code>None</code>.</p>
-      <p>That is an important pattern in all programming: a function is also a value that can be passed around.</p>
-      <h3>Why sine and cosine</h3>
-      <p>To place things in a ring: <code>cos(angle)</code> gives the x position and <code>sin(angle)</code> the z position on a circle of radius 1. Multiply by 4 and the circle becomes four units wide. Increase the angle a little each frame and you get an orbit.</p>
-      <p><code>sin(t * 2 + start)</code> for the height gives a gentle bobbing up and down, since sine swings between −1 and 1. That is the standard trick for anything that should hover, bounce or sway.</p>
-      <div class="fallgrop"><strong>Worth knowing:</strong> the scene keeps spinning even after the program has finished — the animation lives in the browser, not in Python. Run the code again or call <code>scene.stop()</code> to clear it.</div>
-      <div class="uppgift"><strong>Exercise:</strong> build a solar system. A big yellow sun in the middle, three planets at different distances, and make the outer ones move more slowly — divide the angular speed by the distance. Then add a moon orbiting one of the planets.</div>`
+      <h3>The dot product: how much do they point the same way?</h3>
+      <p><code>dot(a, b)</code> is x·x + y·y + z·z, a single number. It is large and positive when the arrows point the same way, zero when they are perpendicular and negative when they point apart. From it you get the angle between them — that is what <code>diff_angle</code> does.</p>
+      <p>Graphics cards compute dot products billions of times per second: the brightness of a surface is the dot product of the surface's direction and the direction to the light.</p>
+      <h3>The cross product: straight out from both</h3>
+      <p><code>cross(a, b)</code> gives a new vector perpendicular to both a and b — the purple arrow. The program checks it: the dot product with both is 0. That is how you work out which way a surface faces, and how physics gets torque.</p>
+      <p>Swap the order, <code>cross(b, a)</code>, and the arrow points the other way. The cross product cares about order, unlike ordinary multiplication.</p>
+      <h3>Motion: position, velocity, acceleration</h3>
+      <p>The ball follows three lines that are the basis of all simulation. Gravity changes the velocity, the velocity changes the position, and both steps are taken with a small time step <code>dt</code>:</p>
+      <ul>
+        <li><code>velocity = velocity + g * dt</code></li>
+        <li><code>ball.pos = ball.pos + velocity * dt</code></li>
+      </ul>
+      <p>This is called Euler's method. A game does exactly this for everything that moves, sixty times a second. <code>make_trail=True</code> draws the path, and it comes out as a parabola without anyone writing an equation for it.</p>
+      <h3>rate() keeps the pace</h3>
+      <p>Without <code>rate(100)</code> the loop would be finished in a fraction of a second, before the screen had shown anything. <code>rate(100)</code> means at most a hundred rounds per second, and the scene is redrawn between them. With <code>dt = 0.01</code> the simulation then runs in real time.</p>
+      <p>A loop with <code>rate</code> can be interrupted with Stop, even <code>while True</code>.</p>
+      <h3>The camera</h3>
+      <p>The camera is steered like a drone. Drag in the scene to turn your gaze — the camera stays where it is and looks in a new direction. The arrow keys fly you forward where you are looking, back and sideways, and Page Up and Page Down straight up and down. The wheel or a pinch flies back and forth. R or Reset view takes you back. In code, <code>scene.center</code>, <code>scene.forward</code> and <code>scene.range</code> control what the camera looks at, from which direction and how much is visible.</p>
+      <div class="fallgrop"><strong>Good to know:</strong> <code>a * b</code> does not work for two vectors — there are two completely different ways to multiply them, and Python cannot know which one you mean. Write <code>dot(a, b)</code> or <code>cross(a, b)</code>.</div>
+      <div class="uppgift"><strong>Exercise:</strong> make the ball bounce. Change the <code>while</code> condition to <code>while True</code>, and when <code>ball.pos.y</code> drops below the radius, reverse the y part of the velocity: <code>velocity.y = -0.8 * velocity.y</code>. Then add wind, a constant vector that also changes the velocity every step.</div>
+    `
   }
 );
 
 /* Engelska kapitel 20-21. */
 window.PYTHONLAB_SPRAK.en.kapitel.push(
   {
-    del: "Projects", titel: "Build a world", fil: "ch20_world.py",
+    del: "Projects", titel: "Composite objects", fil: "ch20_composite_objects.py",
     kod: [
-      "import scene",
-      "import math",
-      "import random",
+      "from vpython import *",
       "",
-      "scene.start()",
-      "scene.background(\"#0e1c33\")",
-      "scene.camera(0, 9, 22)",
-      "scene.ground(44, \"#243d63\")",
+      "scene.title = \"A robot arm made of boxes, spheres and cylinders\"",
+      "scene.forward = vector(-0.7, -0.45, -1)",
+      "scene.center = vector(1.5, 2, 0)",
+      "scene.range = 5",
+      "grid(size=12, step=1)",
       "",
-      "# --- buildings ---",
-      "scene.house(-8, 0, 2, color=\"#ffc94a\")",
-      "scene.house(-13, 0, -3, color=\"#dfe8fa\")",
-      "scene.skyscraper(9, 0, -9, color=\"#3d5a8a\")",
-      "scene.tower(14, 0, 3)",
+      "METAL = vector(0.78, 0.8, 0.84)",
+      "DARK = vector(0.3, 0.33, 0.4)",
+      "LIGHT = vector(1.0, 0.6, 0.15)",
       "",
-      "# --- a forest of randomly placed trees ---",
-      "for i in range(12):",
-      "    x = random.uniform(-20, 20)",
-      "    z = random.uniform(-18, 12)",
-      "    scene.tree(x, 0, z, size=random.uniform(0.6, 1.2))",
       "",
-      "# --- vehicles and animals ---",
-      "car = scene.car(0, 0, 8, color=\"#ff7d6b\")",
-      "car.drive(6)",
+      "def angle(joint, radians, around):",
+      "    \"\"\"Turns a joint to an angle. axis and up are the joint's own x and y.\"\"\"",
+      "    joint.axis = vector(1, 0, 0).rotate(radians, around)",
+      "    joint.up = vector(0, 1, 0).rotate(radians, around)",
       "",
-      "truck = scene.truck(-6, 0, 12)",
-      "truck.drive(3)",
       "",
-      "dog = scene.dog(4, 0, 6, size=0.8)",
-      "dog.walk(2)",
+      "class RobotArm:",
+      "    \"\"\"Three joints in a chain. Each joint is a group inside the previous",
+      "    one, so when the shoulder turns, the elbow and the hand follow.\"\"\"",
       "",
-      "plane = scene.plane(0, 9, 0)",
-      "plane.fly(9)",
+      "    def __init__(self, pos):",
+      "        self.foot = group(pos=pos)",
+      "        cylinder(parent=self.foot, axis=vector(0, 0.4, 0), radius=0.9, color=DARK)",
       "",
-      "bird = scene.bird(0, 6, 0, size=1.2)",
-      "bird.flap(3)",
+      "        # Joint 1: turns the whole arm around the y axis",
+      "        self.turn = group(parent=self.foot, pos=vector(0, 0.4, 0))",
+      "        cylinder(parent=self.turn, axis=vector(0, 0.6, 0), radius=0.45, color=METAL)",
       "",
-      "# --- steer the paths every frame ---",
-      "def update(t):",
-      "    car.rotate(0, t * 0.7, 0)          # drives in a circle",
-      "    truck.rotate(0, -t * 0.3, 0)",
-      "    dog.rotate(0, t * 1.1, 0)",
-      "    plane.rotate(0, t * 0.5, 0)",
-      "    # the bird should face where it is flying, not backwards",
-      "    bird.rotate(0, -math.pi / 2 - t, 0)",
-      "    bird.move(math.cos(t) * 7, 6 + math.sin(t * 2), math.sin(t) * 7)",
+      "        # Joint 2: the shoulder, on top of the foot. The upper arm runs along the joint's x axis.",
+      "        self.shoulder = group(parent=self.turn, pos=vector(0, 0.9, 0))",
+      "        sphere(parent=self.shoulder, radius=0.35, color=LIGHT)",
+      "        box(parent=self.shoulder, pos=vector(1.25, 0, 0), size=vector(2.5, 0.35, 0.35), color=METAL)",
       "",
-      "scene.every_frame(update)",
+      "        # Joint 3: the elbow, at the end of the upper arm",
+      "        self.elbow = group(parent=self.shoulder, pos=vector(2.5, 0, 0))",
+      "        sphere(parent=self.elbow, radius=0.28, color=LIGHT)",
+      "        box(parent=self.elbow, pos=vector(1.0, 0, 0), size=vector(2.0, 0.28, 0.28), color=METAL)",
       "",
-      "print(\"Drag with the mouse to look around, scroll to fly back and forth.\")",
-      "print(\"The arrow keys fly like a drone: forward is wherever you are looking.\")",
-      "print(\"Page Up and Page Down raise and lower you. R resets the view.\")",
-      ""
+      "        # The hand: at the end of the forearm",
+      "        self.hand = group(parent=self.elbow, pos=vector(2.0, 0, 0))",
+      "        cone(parent=self.hand, axis=vector(0.45, 0, 0), radius=0.18, color=LIGHT)",
+      "",
+      "    def set_angles(self, turn, shoulder, elbow):",
+      "        angle(self.turn, turn, vector(0, 1, 0))",
+      "        angle(self.shoulder, shoulder, vector(0, 0, 1))",
+      "        angle(self.elbow, elbow, vector(0, 0, 1))",
+      "",
+      "",
+      "arm = RobotArm(vector(0, 0, 0))",
+      "arm.set_angles(0, 0.6, -1.0)",
+      "",
+      "print(\"The hand is at\", arm.hand.world_pos, \"in the world,\")",
+      "print(\"but at\", arm.hand.pos, \"counted from the elbow.\")",
+      "print()",
+      "print(\"The hand's matrix (4 × 4). The first three columns are the hand's\")",
+      "print(\"x, y and z axes expressed in the world, the fourth is its position:\")",
+      "for row in arm.hand.matrix:",
+      "    print(\"   \", \"  \".join(f\"{number:6.2f}\" for number in row))",
+      "",
+      "# The hand's path, drawn in world coordinates",
+      "trail = curve(color=LIGHT, radius=0.025, retain=500)",
+      "",
+      "t = 0",
+      "while t < 30:",
+      "    rate(60)",
+      "    t = t + 1 / 60",
+      "    arm.set_angles(0.5 * t, 0.6 + 0.35 * sin(1.3 * t), -1.0 + 0.7 * sin(2.1 * t))",
+      "    trail.append(arm.hand.world_pos)",
+      "",
+      "print()",
+      "print(\"Done after 30 seconds. Run it again, or change the angles in the loop.\")"
     ].join("\n"),
     forklaring: `
-      <h3>Composite models</h3>
-      <p>A car is not a basic shape. It is a <strong>group</strong> of shapes: a body, a cabin, four wheels, a headlight. The grouping is the whole idea — move the group and every part follows, yet the wheels can still spin on their own inside it.</p>
-      <p>It is the same thinking as a class in chapter 13: a shell around several parts that belong together, with methods on the outside that control the whole thing.</p>
-      <h3>What is available</h3>
+      <h3>From shapes to objects</h3>
+      <p>A real thing is rarely a single shape. The robot arm here is seven shapes: two cylinders, two spheres, two boxes and a cone. What makes them an arm is how they are joined — and that idea is what all 3D software is built on, from Blender and Unity to robot control.</p>
+      <h3>Groups inside groups</h3>
+      <p>A <code>group</code> is an invisible container. Everything created with <code>parent=</code> a group ends up inside it, and follows along when the group is moved, turned or scaled. Groups can be inside groups:</p>
       <ul>
-        <li><strong>Vehicles:</strong> <code>car</code>, <code>truck</code>, <code>plane</code>, <code>rocket</code></li>
-        <li><strong>Animals:</strong> <code>dog</code>, <code>bird</code>, <code>fish</code></li>
-        <li><strong>Buildings and nature:</strong> <code>house</code>, <code>skyscraper</code>, <code>tower</code>, <code>tree</code>, <code>ground</code></li>
+        <li><code>foot</code> contains <code>turn</code>,</li>
+        <li>which contains <code>shoulder</code>,</li>
+        <li>which contains <code>elbow</code>,</li>
+        <li>which contains <code>hand</code>.</li>
       </ul>
-      <p>They all take the same arguments: <code>x, y, z, color, size</code>. They all have <code>move</code>, <code>rotate</code>, <code>spin</code>, <code>scale</code> and <code>color</code>.</p>
-      <h3>Movements of their own</h3>
-      <p>The moving models also have a method that sets the speed and starts the right animation:</p>
-      <ul>
-        <li><code>car.drive(6)</code> and <code>truck.drive(3)</code> — the wheels turn in step with the speed and the vehicle rolls forward.</li>
-        <li><code>plane.fly(9)</code> — the propeller turns and the plane flies forward.</li>
-        <li><code>dog.walk(2)</code> — the legs move and the tail wags.</li>
-        <li><code>bird.flap(3)</code> and <code>fish.swim(2)</code>.</li>
-        <li><code>rocket.ignite(4)</code> — the flame lights and the rocket climbs.</li>
-      </ul>
-      <p>Forward always means <em>in the direction the model is facing</em>. That is why changing the rotation each frame is enough to produce a circular path: <code>car.rotate(0, t * 0.7, 0)</code> turns the car slowly while it rolls, and the result is a circle. If you want a wider circle, lower the number or raise the speed.</p>
-      <h3>Mixing randomness with graphics</h3>
-      <p><code>random.uniform(-20, 20)</code> gives a decimal number in the range, unlike <code>randint</code> which gives whole numbers. Perfect for placing things: twelve trees at random positions with random sizes immediately look like a forest rather than a chessboard. Run the program again and the forest is new every time.</p>
-      <div class="fallgrop"><strong>Worth knowing:</strong> every shape costs the graphics card work. A few hundred objects is fine, ten thousand makes it sluggish. Raise the number of trees to 500 and you will notice — and then you will have found the upper limit yourself, which is exactly how you learn where the limits lie.</div>
-      <div class="uppgift"><strong>Exercise:</strong> build your own city. A row of skyscrapers along one edge, houses along the other, and traffic in between. Then make two cars drive in circles of different radius — and see if you can get them to meet in the middle without colliding.</div>`
+      <p>Turn the shoulder and the elbow and the hand follow, without a single line working out where they end up. The structure is called a <strong>scene graph</strong>, and in a game a person's skeleton is built in exactly the same way.</p>
+      <h3>Local and world coordinates</h3>
+      <p>Notice <code>pos=vector(2.0, 0, 0)</code> for the hand. It does not mean two metres from the centre of the world, but two units along the <em>elbow's</em> x axis — wherever it happens to point. Every group has its own coordinate system.</p>
+      <p>The program prints both: <code>hand.pos</code> is the position counted from the parent, <code>hand.world_pos</code> is where the hand actually is in the room. The trail is drawn with <code>world_pos</code>; otherwise it would ride along with the arm.</p>
+      <h3>Direction from two vectors</h3>
+      <p>Which way an object faces is given by two vectors: <code>axis</code> is the object's own x direction and <code>up</code> its y direction. The third, z, follows from them — it is the cross product from chapter 19. <code>angle()</code> turns both by the same amount with <code>rotate</code>, and the joint is turned.</p>
+      <h3>The matrix</h3>
+      <p>Every group has a 4 × 4 matrix, which the program prints. It looks cryptic but is easy to read: the first three columns are the object's x, y and z axes expressed in the world, and the fourth column is its position. The last row is always 0, 0, 0, 1.</p>
+      <p>Putting one group inside another means multiplying their matrices. The hand's matrix is the foot's times the turn's times the shoulder's times the elbow's times its own. That is how the graphics card calculates, for every corner of every object, every frame.</p>
+      <h3>A class around the whole arm</h3>
+      <p>The robot arm is a class, as in chapter 13. The constructor builds the parts, and the method <code>set_angles</code> takes three angles. Outside the class nobody needs to know how the arm is built — only that it has three joints. Want three arms? Write <code>RobotArm(...)</code> three times.</p>
+      <p>Working out where the hand ends up from the joint angles is called <strong>forward kinematics</strong>, and that is exactly what the scene graph does for you. The reverse problem, working out the angles so that the hand reaches a given point, is harder and a branch of robotics of its own.</p>
+      <div class="fallgrop"><strong>Good to know:</strong> <code>group</code>, <code>parent=</code>, <code>world_pos</code> and <code>matrix</code> are Pytho additions. Standard VPython has <code>compound</code>, which merges shapes into one fixed object but cannot have moving parts inside.</div>
+      <div class="uppgift"><strong>Exercise:</strong> give the hand a gripper: two small boxes with the hand as their parent, moving apart and together with a sine function of <code>t</code>. Then put the whole arm on a cart — a box with four cylinder wheels — and drive the cart back and forth while the arm works. The only change needed in the class is that the foot gets the cart as its parent.</div>
+    `
   },
   {
     del: "Projects", titel: "Everything is cubes", fil: "ch21_everything_is_cubes.py",
     kod: [
-      "import scene",
+      "from vpython import scene, vector, instances",
+      "import time",
       "",
-      "scene.start()",
-      "scene.background(\"#0e1c33\")",
-      "scene.camera(500, 500, 900)",
+      "scene.title = \"Everything is cubes\"",
       "",
       "# A small Minecraft-style world made of cubes.",
       "#",
@@ -1586,8 +1644,8 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       "# Want to change something? Move a house in OBJECTS, or raise the ground by",
       "# changing a digit in MAP, then run the program again.",
       "",
-      "WIDTH = 72          # how many cells the world is across",
-      "DEPTH = 72           # ... and in depth",
+      "WIDTH = 102         # how many cells the world is across",
+      "DEPTH = 102         # ... and in depth",
       "WATER_LEVEL = 3      # anything below this height is under water",
       "LEVELS = \"0123456789abcdefg\"     # the characters in the map, \"0\" is lowest",
       "",
@@ -1711,16 +1769,18 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       "",
       "",
       "# ================================================================ 4. DRAW",
-      "def draw_world(size=10):",
-      "    \"\"\"Builds the whole world and draws it, one cube at a time.\"\"\"",
+      "def draw_world():",
+      "    \"\"\"Builds the whole world and draws every cube in a single call.\"\"\"",
       "    cubes = {}",
       "    build_ground(cubes)",
       "    build_objects(cubes)",
       "    highest = highest_cube(cubes)",
+      "    positions = []",
+      "    colours = []",
       "    for (x, y, z), material in cubes.items():",
-      "        colour = work_out_colour(cubes, highest, x, y, z, material)",
-      "        scene.cube(x * size, y * size, z * size,",
-      "                 size=size, color=colour)",
+      "        positions.append(vector(x, y, z))",
+      "        colours.append(work_out_colour(cubes, highest, x, y, z, material))",
+      "    instances(\"box\", positions=positions, colors=colours)",
       "    return len(cubes)",
       "",
       "",
@@ -1730,104 +1790,143 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       "# ##########################################################################",
       "",
       "# The height map, one line per cell in depth. One character per cell: \"0\" is lowest",
-      "# and \"g\" highest. The mountain is top left and the lake in the middle.",
+      "# and \"g\" highest. The mountain is top left and the lake in the middle. The river",
+      "# runs east to a pond, the village lies in the south-west and a rocky ridge in the south-east.",
       "MAP = \"\"\"",
-      "9abbccddddddccbbaaaaaaaa999999999888888777777666666666666666666666666777",
-      "abbcddeeeeeddccbbaaaaaaaa99999999888887777777666666666666666666666666777",
-      "abcddeefffeeedccbaaaaaaa999999998888887777776666666666666666666666666677",
-      "bcddeffggfffeedcbbaaaaaa999999998888887777776666666666655566666666666677",
-      "bcdefggggggffeddcbaaaaaa999999998888877777766666666665555555666666666677",
-      "bcdefgggggggfeedcbaaaaa9999999988888877777766666666555555555566666666667",
-      "cdefgggggggggeedcbaaaaa9999999988888877777666666665555555555556666666667",
-      "cdefgggggggggfedcbaaaa99999999988888777777666666655555555555555666666666",
-      "cdefgggggggggeedcbaaa999999999888888777776666666555555555555555566666666",
-      "bcdefggggggggeddcba99999999998888887777766666665555555555555555556666666",
-      "bcdeffgggggggaaaaaaa9999999998888877777766666655555555555555555555666666",
-      "bcddefgggggggaaaaaaa9999999988888877777666666555555555555555555555666666",
-      "abcddegggggggaaaaaaa9999999888888777776666665555555555555555555555566666",
-      "aabcdddeeedddaaaaaaa9999998888887777776666655555555555445555555555556666",
-      "9abbcccdddcccaaaaaaa9999998888887777766666555555555444444445555555556666",
-      "89aabbcccccbbaaaaaaa9999988888877777666666555555544444444444455555555666",
-      "889aaabbbbbbaaaaaaaa9998888888777776666665555555444444444444445555555666",
-      "788999aaaaaa999999999988888887777776666655555544444444444444444444444466",
-      "777889999999999999999888888887777766666555555444444444444444444444444466",
-      "777788888888889999888888888877777666665555554444444444444444444444444456",
-      "777778888888888888888888888777776666665555544444444444444444444444444456",
-      "777778888888888888888888887777776666655555444444444444444444444444444456",
-      "777777888888888888888888877777766666555554444444443333333444444444444455",
-      "777777788888888888888888777777666665555554444444333333333334444444444455",
-      "777777778888888888888877777776666655555544444443333333333333444444444455",
-      "677777777888888888888777777766666655555444444433333333333333444444444455",
-      "677777777778888888877777777666666555554444444333333333333333344444445555",
-      "667777777777777777777777777666665555544444443333333333333333334444445555",
-      "666777777777777777777777776666665555544444433333333333333333334444445555",
-      "666677777777777777777777766666655555444444333333333333333333334444445555",
-      "666677777777777777777777666666555554444443333333333333333333333444445555",
-      "666667777777777777777776666665555554444443333333333333333333333444444555",
-      "666666777777777777777766666665555544444433333333333333333333333444444555",
-      "666666677777777777777666666655555544444433333333322222333333333444444555",
-      "666666666777777777766666666655555444444333333333222222333333333444444555",
-      "666666666677777777666666666555555444444333333332222222233333333444444555",
-      "666666666666676666666666665555554444443333333332222222233333333444444555",
-      "566666666666666666666666665555554444443333333322222222233333333444444555",
-      "566666666666666666666666655555554444444433333322222222233333333444445555",
-      "556666666666666666666666655555544444444433333322222222233333333444445555",
-      "556666666666666666666655555555544444444433322222222222333333333444445555",
-      "556666666666666666666655555555544444444433211111112222333333334444445555",
-      "555666666666666666666655555555544444444432110000001123333333333333444455",
-      "555666666666666666666655555555544444444421100000000112333322211111222233",
-      "555666666666666666666655555555544444444411000000000012221100000000000111",
-      "555566666666666666666655555555544444444410000000000000000000001112222222",
-      "555566666666666666666655555555544444443210000000000000000011223334444444",
-      "555566666666666666666655555555544444443210000000000000011233444445555556",
-      "555566666666666666666666666665554444443210000000000000133334444445555566",
-      "555566666666666666666666666665554444443210000000000001233344444455555566",
-      "555566666666666666666666666665554444443210000000000012333444444455555666",
-      "555566666666666666666666666665555444443221000000000012334444444555556666",
-      "555566666666666666666666666665555544444321100000000123344444445555556666",
-      "555666666666666666666666666665555544444432110000011223444444455555566666",
-      "555666666666666666666666666665555554444433221111122334444444555555566666",
-      "555666666666666666666666666665555555444444332222223344444444555555666666",
-      "556666666666666666666666666665555555544444443333334444444455555556666667",
-      "556666666666666666666666666666555555555444444444444444444555555566666677",
-      "566666666666666666666666666666655555555544444444444444445555555566666677",
-      "566666666666666666666666666666665555555555444444444444555555555666666777",
-      "666666666666666666666666666666666555555555555444444455555555556666667777",
-      "666666666666666666666666666666666655555555555555555555555555566666677777",
-      "666666666676666666666667766666666666555555555555555555555555666666677777",
-      "666666666777777777777777777666666666655555555555555555555556666666777777",
-      "666666667777777777777777777766666666666555555555555555555666666667777777",
-      "666666677777777777777777777777666666666665555555555555556666666677777778",
-      "666666677777777777777777777777766666666666655555555555666666666677777778",
-      "666666777777777777777777777777777666666666666655555666666666666777777788",
-      "666667777777777777777777777777777766666666666666666666666666667777777888",
-      "666667777777777777788777777777777777666666666666666666666666677777777888",
-      "666677777777777888888888877777777777766666666666666666666666777777778888",
-      "666677777777778888888888888777777777777666666666666666666666777777778888",
+      "9abbccddddddccbbaaaaaaaa999999999888888777777666666666666666666666666777777777777777777777777777777777",
+      "abbcddeeeeeddccbbaaaaaaaa99999999888887777777666666666666666666666666777777777777777777777777777777777",
+      "abcddeefffeeedccbaaaaaaa999999998888887777776666666666666666666666666677777777777777777777777777777777",
+      "bcddeffggfffeedcbbaaaaaa999999998888887777776666666666655566666666666677777777777777777777777777777777",
+      "bcdefggggggffeddcbaaaaaa999999998888877777766666666665555555666666666677777777777777777777777777777777",
+      "bcdefgggggggfeedcbaaaaa9999999988888877777766666666555555555566666666667777777777777777777777777777777",
+      "cdefgggggggggeedcbaaaaa9999999988888877777666666665555555555556666666667777777777777777777777777777777",
+      "cdefgggggggggfedcbaaaa99999999988888777777666666655555555555555666666666666677777788888888887777777777",
+      "cdefgggggggggeedcbaaa999999999888888777776666666555555555555555566666666666677777888888888888777777777",
+      "bcdefggggggggeddcba99999999998888887777766666665555555555555555556666666666677778888899999888887777777",
+      "bcdeffgggggggaaaaaaa9999999998888877777766666655555555555555555555666666666677778889999999998887777767",
+      "bcddefgggggggaaaaaaa9999999988888877777666666555555555555555555555666666666677778899999999999888777766",
+      "abcddegggggggaaaaaaa999999988888877777666666555555555555555555555556666666667778889999aaaa999888777766",
+      "aabcdddeeedddaaaaaaa9999998888887777776666655555555555445555555555556666666677788999aaaaaaa99988777666",
+      "9abbcccdddcccaaaaaaa9999998888887777766666555555555444444445555555556666666677788999aaaaaaaa9988777666",
+      "89aabbcccccbbaaaaaaa9999988888877777666666555555544444444444455555555666666677788999aaaaaaaa9988777666",
+      "889aaabbbbbbaaaaaaaa9998888888777776666665555555444444444444445555555666666677788999aaaaaaaa9988777666",
+      "788999aaaaaa999999999988888887777776666655555544444444444444444444444466666667788999aaaaaaa99988776666",
+      "7778899999999999999998888888877777666665555554444444444444444444444444666666677788999aaaaa999887776666",
+      "777788888888889999888888888877777666665555554444444444444444444444444456666667778889999999998887766666",
+      "777778888888888888888888888777776666665555544444444444444444444444444456666667778888999999988877766655",
+      "777778888888888888888888887777776666655555444444444444444444444444444456666666777888889998888777666555",
+      "777777888888888888888888877777766666555554444444443333333444444444444455555666677778888888877776665555",
+      "777777788888888888888888777777666665555554444444333333333334444444444455555666667777778877777666655555",
+      "777777778888888888888877777776666655555544444443333333333333444444444455555566666777777777766666555555",
+      "677777777888888888888777777766666655555444444433333333333333444444444455555566666666777766666655555555",
+      "677777777778888888877777777666666555554444444333333333333333344444445555555566666666666666665555555555",
+      "667777777777777777777777777666665555544444443333333333333333334444445555555566666666666665555555555555",
+      "666777777777777777777777776666665555544444433333333333333333334444445555555566666666665555555555555555",
+      "666677777777777777777777766666655555444444333333333333333333334444445555555566666666555555555555555555",
+      "666677777777777777777777666666555554444443333333333333333333333444445555555566666666555555555555555555",
+      "666667777777777777777776666665555554444443333333333333333333333444444555555566666666555555555554444555",
+      "666666777777777777777766666665555544444433333333333333333333333444444555555566666665555555555544444555",
+      "666666677777777777777666666655555544444433333333322222333333333444444555555566666665555555555544444455",
+      "666666666777777777766666666655555444444333333333222222333333333444444555555566666665555555555544444455",
+      "666666666677777777666666666555555444444333333332222222233333333444444555555566666665555555555544444555",
+      "666666666666676666666666665555554444443333333332222222233333333444444555555566666665555555555544445555",
+      "566666666666666666666666665555554444443333333322222222233333333444444555555566666666555555555554455555",
+      "566666666666666666666666655555554444444433333322222222233333333444445555555566666666555555555555555555",
+      "556666666666666666666666655555544444444433333322222222233333333444445555555566666666555555555555555555",
+      "556666666666666666666655555555544444444433322222222222333333333444445555555666666666555555555555555555",
+      "556666666666666666666655555555544444444433211111112222333333334444445555555666666666555555555555555555",
+      "555666666666666666666655555555544444444432110000001123333333333333444455455666666666655555555555555555",
+      "555666666666666666666655555555544444444421100000000112333322211111222233334455566666655555543333355555",
+      "555666666666666666666655555555544444444411000000000012221100000000000111122334556666665543333333333355",
+      "555566666666666666666655555555544444444410000000000000000000001112222222111333444444444433333111333335",
+      "555566666666666666666655555555544444443210000000000000000011223334444444111113333333333333311111113333",
+      "555566666666666666666655555555544444443210000000000000011233444445555556331111111133311333110000011333",
+      "555566666666666666666666666665554444443210000000000000133334444445555566433311111111113331100000001133",
+      "555566666666666666666666666665554444443210000000000001233344444455555566644433311111113331100000001133",
+      "555566666666666666666666666665554444443210000000000012333444444455555666666444333333333331100000001133",
+      "555566666666666666666666666665555444443221000000000012334444444555556666666667444444444333110000011333",
+      "555566666666666666666666666665555544444321100000000123344444445555556666666667776666666333311111113333",
+      "555666666666666666666666666665555544444432110000011223444444455555566666666667777666666633333111333336",
+      "555666666666666666666666666665555554444433221111122334444444555555566666666667777666666663333333333366",
+      "555666666666666666666666666665555555444444332222223344444444555555666666666667777666666666663333366666",
+      "556666666666666666666666666665555555544444443333334444444455555556666667777777777766666666666666666666",
+      "556666666666666666666666666666555555555444444444444444444555555566666677777777777766666666666666666666",
+      "566666666666666666666666666666655555555544444444444444445555555566666677777777777766666666666666666666",
+      "566666666666666666666666666666665555555555444444444444555555555666666777777777777766666666666666666666",
+      "666666666666666666666666666666666555555555555444444455555555556666667777777777777766666666666666666666",
+      "666666666666666666666666666666666655555555555555555555555555566666677777777777777766666666666666666666",
+      "666666666676666666666667766666666666555555555555555555555555666666677777777777777666666666666666666666",
+      "666666666777777777777777777666666666655555555555555555555556666666777777777777777666666666666666666667",
+      "666666667777777777777777777766666666666555555555555555555666666667777777777777777666666666666666666667",
+      "666666677777777777777777777777666666666665555555555555556666666677777778888887777666666666666666666667",
+      "666666677777777777777777777777766666666666655555555555666666666677777778888887777666666666666666666666",
+      "666666777777777777777777777777777666666666666655555666666666666777777788888877777666666666666666666666",
+      "666667777777777777777777777777777766666666666666666666666666667777777888888877777666666666666666666666",
+      "666667777777777777788777777777777777666666666666666666666666677777777888888877776666666666666666666666",
+      "666677777777777888888888877777777777766666666666666666666666777777778888888877776666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877776666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877776666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877776666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877766666666666666666666666",
+      "666677777777778888888888888777777777777666666666666666666666777777778888888877766666666666666666666666",
+      "666677777777778888888888877777777776666666666666666666666666777777777777777777766666666666666666666666",
+      "666677777777778888777777777777766666666666666666666666666666777777777777777777766666666666666666666666",
+      "666677777777777777777777777766666666666665555556666666666666667777777777777777766666667777777776666666",
+      "666677777777777777777777777666666665555555555555555666666666666666667777777666666666777777777777766666",
+      "666667777777777777777776666666666665555555555555555556666666666666666666666666666677778888888877776666",
+      "666666777777777777776666666666666655555555555555555555566666666666666666666666666777788889998888777666",
+      "666666777777777776666666666666665555555555555555555555556666666666666666666666666777889999999988877766",
+      "66666677777777776666666666666655555555555555555555555555566666666666666666666666777889999aaa9999887776",
+      "666666677777776666666666666655555555555555555555555555555666666666666666666666667788999aaaaaaa99887776",
+      "66666667777776666666666666555555555555555555555555555555556666666666666666666667778899aaaabaaaa9988776",
+      "6666666777776666666666666555555555555555555555555555555555666666666666666666666778899aaabbbbbaa9988776",
+      "6666666777776666666666665555555555555555555555455555555555566666666666666666666778899aabbbbbbaaa988776",
+      "6666666777766666666666655555555555555554444444445555555555566666666666666666666778899aabbbbbbaaa988776",
+      "6666666777766666666666655555555555555544444444445555555555566666666666666666666778899aabbbbbbaaa988776",
+      "6666666777776666666666655555555555555444444444445555555555666666666666666666666778899aaabbbbbaa9988776",
+      "66666677777766666666666555555555555554444444444445555555556666666666666666666667788999aaabbaaaa9988776",
+      "666666777777766666666665555555555555544444444444555555555566666666666666666666677788999aaaaaaa99887776",
+      "6666677777777766666666665555555555555444444444445555555555666666666666666666666777888999aaaa9998887776",
+      "666667777777777666666666655555555555544444444444555555555666666666666666666666667778889999999988887776",
+      "666677777777777766666666665555555555544444444445555555555666666666667777766666667777888899998888877776",
+      "666677777777777776666666665555555555544444444445555555556666666666777777777666666777788888888888777776",
+      "666777777777777777666666666555555555554444444455555555566666666667777777777766666677777778877777777777",
+      "667777777777777777766666666655555555554444444555555555566666666777777777777777666667777777777777777777",
+      "667777777777777777776666666665555555555544455555555555666666667777777777777777766666667777777777777777",
+      "677777777777777777777666666665555555555555555555555556666666677777777777777777776666666666666666777777",
+      "777777777777777777777766666666555555555555555555555566666666777777777777777777777666666666666666677777",
       "\"\"\".split()",
       "",
       "# Where each thing stands, as (x, z).",
       "OBJECTS = {",
-      "    \"cottage\": [(12, 44), (21, 49), (62, 19)],",
-      "    \"barn\": [(13, 55)],",
-      "    \"shed\": [(24, 42), (34, 40)],",
+      "    \"cottage\": [(12, 44), (21, 49), (62, 19), (7, 78), (16, 85), (8, 95), (26, 89)],",
+      "    \"barn\": [(13, 55), (36, 80)],",
+      "    \"shed\": [(24, 42), (34, 40), (2, 86), (32, 97)],",
       "    \"tower\": [(9, 9), (16, 13)],",
-      "    \"tall_crag\": [(5, 15), (44, 6)],",
-      "    \"crag\": [(60, 8), (66, 62), (30, 67), (52, 18)],",
-      "    \"spruce\": [(27, 14), (13, 30), (34, 26), (7, 26), (12, 21)],",
-      "    \"small_spruce\": [(23, 31), (28, 22), (20, 23), (31, 33)],",
-      "    \"oak\": [(8, 60), (21, 68), (36, 58), (62, 29), (67, 11), (68, 33)],",
-      "    \"small_tree\": [(40, 65), (10, 67), (49, 58), (41, 22), (33, 48), (4, 53)],",
-      "    \"birch\": [(20, 61), (67, 40), (52, 8), (61, 68), (57, 58)],",
-      "    \"bush\": [(5, 46), (42, 15), (66, 55)],",
-      "    \"poppy\": [(50, 16), (44, 69), (29, 39), (34, 25), (35, 34), (23, 25),",
-      "               (52, 68), (37, 7)],",
-      "    \"buttercup\": [(16, 53), (57, 69), (68, 33), (54, 8), (68, 39), (70, 57),",
-      "                   (6, 37), (21, 29)],",
-      "    \"bluebell\": [(43, 12), (36, 44), (47, 68), (32, 27), (26, 46), (28, 67),",
-      "                  (57, 12), (67, 29)],",
-      "    \"daisy\": [(65, 10), (28, 49), (3, 25), (42, 11), (36, 23), (6, 38),",
-      "                   (69, 60)],",
+      "    \"tall_crag\": [(5, 15), (44, 6), (88, 15), (90, 88)],",
+      "    \"crag\": [(60, 8), (66, 62), (30, 67), (52, 18), (96, 8), (80, 26), (80, 92),",
+      "             (97, 80), (60, 96)],",
+      "    \"spruce\": [(27, 14), (13, 30), (34, 26), (7, 26), (12, 21), (80, 6), (90, 6),",
+      "               (98, 20), (76, 16), (86, 26), (93, 27), (83, 80), (96, 95), (78, 98)],",
+      "    \"small_spruce\": [(23, 31), (28, 22), (20, 23), (31, 33), (96, 14), (74, 22),",
+      "                     (87, 32), (86, 96)],",
+      "    \"oak\": [(8, 60), (21, 68), (36, 58), (62, 29), (67, 11), (68, 33), (3, 97),",
+      "            (40, 75), (48, 90), (78, 66), (92, 68), (99, 60), (56, 80)],",
+      "    \"small_tree\": [(40, 65), (10, 67), (49, 58), (41, 22), (33, 48), (4, 53),",
+      "                   (18, 98), (44, 98), (74, 74), (98, 70), (66, 100)],",
+      "    \"birch\": [(20, 61), (67, 40), (52, 8), (61, 68), (57, 58), (78, 38), (84, 56),",
+      "              (99, 39), (84, 40), (64, 86), (30, 84)],",
+      "    \"bush\": [(5, 46), (42, 15), (66, 55), (75, 52), (90, 58), (94, 58), (12, 86),",
+      "             (51, 76)],",
+      "    \"poppy\": [(50, 16), (44, 69), (29, 39), (34, 25), (35, 34), (23, 25), (52, 68),",
+      "              (37, 7), (15, 82), (29, 98), (82, 62), (96, 34), (50, 84), (74, 96)],",
+      "    \"buttercup\": [(16, 53), (57, 69), (68, 33), (54, 8), (68, 39), (70, 57), (6, 37),",
+      "                  (21, 29), (18, 92), (40, 90), (88, 64), (78, 32), (70, 82),",
+      "                  (96, 100)],",
+      "    \"bluebell\": [(43, 12), (36, 44), (47, 68), (32, 27), (26, 46), (28, 67), (57, 12),",
+      "                 (67, 29), (8, 75), (28, 80), (92, 40), (82, 74), (58, 90), (100, 30)],",
+      "    \"daisy\": [(65, 10), (28, 49), (3, 25), (42, 11), (36, 23), (6, 38), (69, 60),",
+      "              (20, 101), (46, 80), (76, 58), (98, 64), (64, 76), (88, 36)],",
       "}",
       "",
       "# How each thing is built: material -> list of (sideways, height, depth)",
@@ -2014,18 +2113,22 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       "    BLUEPRINTS[flower] = {flower: [(0, 0, 0)]}",
       "",
       "",
+      "scene.center = vector(WIDTH / 2, 4, DEPTH / 2)",
+      "scene.forward = vector(-0.6, -0.5, -0.75)",
+      "",
+      "start = time.time()",
       "count = draw_world()",
-      "print(\"Done! The world consists of\", count, \"cubes.\")",
+      "print(\"Done! The world consists of\", count, \"cubes,\")",
+      "print(\"built and drawn in\", round(time.time() - start, 2), \"seconds.\")",
       "print()",
-      "print(\"Drag with the mouse to look around, scroll to fly.\")",
-      "print(\"The arrow keys fly like a drone: forward is wherever you are looking.\")",
-      "print(\"R or Reset view brings you back. Fullscreen is in the top right.\")",
-      ""
+      "print(\"Drag to look around, use the arrow keys and the wheel to fly.\")",
+      "print(\"R or Reset view brings you back. Fullscreen is in the top right.\")"
     ].join("\n"),
     forklaring: `
+
       <h3>Everything is cubes</h3>
       <p>Minecraft looks complicated, but behind all of it lies a single idea: the world is a grid, and every cell contains either nothing or a cube of some material. Trees, houses, mountains and water are not different kinds of thing — they are the same kind of cube in different colours, stacked in different ways.</p>
-      <p>Such cubes are called <strong>voxels</strong>, from "volume" and "pixel". A pixel is a coloured point in a flat image; a voxel is a coloured point in a space. This world consists of a little over nine thousand of them.</p>
+      <p>Such cubes are called <strong>voxels</strong>, from "volume" and "pixel". A pixel is a coloured point in a flat image; a voxel is a coloured point in a space. This world consists of a little over eighteen thousand of them, on a map that is 102 cells each way.</p>
       <h3>The world is a dictionary</h3>
       <p>The entire world fits in one variable: <code>cubes</code>, a dictionary from chapter 8 where the key is the position <code>(x, y, z)</code> and the value is the material.</p>
       <p>That makes hard questions trivial. Is there something here? <code>(x, y, z) in cubes</code>. What is above? Look up <code>(x, y + 1, z)</code>. No searching, no lists to walk through — the dictionary answers instantly however big the world gets.</p>
@@ -2049,8 +2152,13 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
         <li><strong>Texture:</strong> <code>(x * 7 + y * 13 + z * 29) % 15 - 7</code> gives every cell a small variation that is always the same. Without it the grass looks like a plastic mat.</li>
       </ul>
       <p>That last line is worth pausing on. It looks like randomness, but it is not: the same cell always gives the same number. This is called <em>deterministic noise</em> and is used everywhere in graphics — you want irregularity that does not flicker when you look away and back.</p>
-      <div class="fallgrop"><strong>Worth knowing:</strong> nine thousand cubes take a moment to build and some power to draw. If it feels sluggish, reduce <code>WIDTH</code> and <code>DEPTH</code> — the map is only read as far as the numbers reach anyway.</div>
-      <div class="uppgift"><strong>Exercise:</strong> start small — move a cottage by changing a pair of numbers in <code>OBJECTS</code>, then dig a pond by changing a few digits in <code>MAP</code> to <code>2</code>. After that, draw an object of your own: add an entry to <code>BLUEPRINTS</code> with a few coordinates, place it in <code>OBJECTS</code>, and run. If you want a challenge — change <code>in_shadow</code> so the sun sits in the south-east instead.</div>`
+      <h3>One draw call instead of eighteen thousand</h3>
+      <p>A graphics card is fast at drawing triangles but slow at taking orders. Eighteen thousand cubes as eighteen thousand objects means eighteen thousand orders per frame, and that is where the time goes.</p>
+      <p><code>instances</code> draws the same shape many times in a single call. The program sends a list of positions and a list of colours, and the graphics card lays out all the copies itself. This is called <strong>instancing</strong>, and it is how games draw grass, forests and crowds. The time printed after the run is the whole build — data, light and drawing.</p>
+      <p><code>instances</code> is a Pytho addition. In standard VPython every cube becomes a <code>box</code> of its own.</p>
+      <div class="fallgrop"><strong>Worth knowing:</strong> the cubes in <code>instances</code> are a single thing for the engine. To change a cube afterwards, use <code>set_pos(number, position)</code> and <code>set_color(number, colour)</code>, where number is the cube's place in the lists.</div>
+      <div class="uppgift"><strong>Exercise:</strong> start small — move a cottage by changing a pair of numbers in <code>OBJECTS</code>, then dig a pond by changing a few digits in <code>MAP</code> to <code>2</code>. After that, draw an object of your own: add an entry to <code>BLUEPRINTS</code>, place it in <code>OBJECTS</code>, and run. Then measure the difference: replace the <code>instances</code> line with a loop that creates one <code>box(pos=..., color=...)</code> per cube (import <code>box</code>) and compare the times. Expect it to take quite a while.</div>
+    `
   }
 );
 
@@ -2467,8 +2575,8 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
     del: "Final project", titel: "A weather map in 3D", fil: "ch26_weather_map.py",
     kod: [
       "import data",
-      "import scene",
       "import math",
+      "from vpython import scene, vector, box, cone, curve, label, color, rate",
       "",
       "BASE = \"https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/\"",
       "END = \"/station-set/all/period/latest-hour/data.json\"",
@@ -2527,75 +2635,99 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       "    return f\"#{red:02x}{green:02x}{blue:02x}\"",
       "",
       "# ===== 4. Build the scene =====",
-      "scene.start()",
-      "scene.background(\"#0a1526\")",
-      "scene.ground(46, \"#16294a\")",
-      "scene.camera(0, 16, 26)",
+      "scene.title = \"The temperature right now, according to SMHI\"",
+      "scene.background = vector(0.04, 0.08, 0.15)",
+      "scene.center = vector(0, 1.5, 0)",
+      "scene.forward = vector(0, -0.6, -0.8)",
+      "scene.range = 15",
+      "box(pos=vector(0, -0.1, 0), size=vector(46, 0.2, 46), color=vector(0.06, 0.1, 0.18))",
       "",
-      "# The outline of Sweden — scene.sweden takes your own conversion function",
-      "scene.sweden(to_scene, color=\"#7fa4dd\")",
+      "# The outline of Sweden. data.sweden_outline() gives polygons of (lat, lon),",
+      "# and a curve through the points draws the line. Repeating the first",
+      "# point at the end closes it.",
+      "for polygon in data.sweden_outline():",
+      "    points = []",
+      "    for lat, lon in polygon + polygon[:1]:",
+      "        x, z = to_scene(lat, lon)",
+      "        points.append(vector(x, 0.05, z))",
+      "    curve(pos=points, color=vector(0.5, 0.64, 0.87), radius=0.06)",
       "",
+      "# One box per station. A box has its pos in the middle, so its foot is on",
+      "# the ground when pos.y is half the height. They all start flat and grow below.",
       "bars = []",
-      "for names, degree, lat, lon in stations:",
+      "for name, degree, lat, lon in stations:",
       "    x, z = to_scene(lat, lon)",
-      "    height = (degree - coldest_value) * 0.35 + 0.3",
-      "    bars.append(scene.bar(x, z, height, color=colour_for(degree), width=0.34))",
+      "    bars.append(box(pos=vector(x, 0, z), size=vector(0.34, 0.01, 0.34), color=colour_for(degree)))",
       "",
-      "# Mark the extremes",
+      "# Mark the extremes with a cone and a label",
       "coldest = min(stations, key=lambda s: s[1])",
       "warmest = max(stations, key=lambda s: s[1])",
-      "for st, colour in [(coldest, \"#8fb4ff\"), (warmest, \"#ff7d6b\")]:",
+      "for st, colour in [(coldest, color.cyan), (warmest, color.orange)]:",
       "    x, z = to_scene(st[2], st[3])",
-      "    scene.marker(x, (st[1] - coldest_value) * 0.35 + 1.2, z, color=colour, size=1.4)",
+      "    top = (st[1] - coldest_value) * 0.35 + 0.3",
+      "    cone(pos=vector(x, top + 1.3, z), axis=vector(0, -0.9, 0), radius=0.3, color=colour)",
+      "    label(pos=vector(x, top + 1.4, z), text=f\"{st[0]}  {st[1]:.1f} °C\", color=colour, yoffset=16)",
       "",
       "print(f\"Coldest: {coldest[0]} {coldest[1]:.1f} °C\")",
       "print(f\"Warmest: {warmest[0]} {warmest[1]:.1f} °C\")",
       "",
-      "# ===== 5. A little weather in the air =====",
-      "scene.sun(-16, 13, -8, radius=1.4)",
+      "# ===== 5. A legend =====",
+      "# The colour scale as a stack of boxes beside the map, coldest at the bottom,",
+      "# and an explanation under the picture.",
       "for i in range(6):",
-      "    scene.cloud(-14 + i * 5.5, 9 + (i % 3) * 1.2, -6 + (i % 2) * 8,",
-      "              size=1.1).drift(0.35)",
+      "    degree = coldest_value + (warmest_value - coldest_value) * i / 5",
+      "    square = vector(16, 0.8 + i * 1.5, 0)",
+      "    box(pos=square, size=vector(1.2, 1.4, 1.2), color=colour_for(degree))",
+      "    label(pos=square, text=f\"{degree:.1f} °C\", align=\"left\", xoffset=22, height=13)",
+      "label(pos=vector(16, 9.6, 0), text=\"Temperature\", height=14)",
+      "scene.caption = (\"The bars: one per weather station, height and colour show the temperature. \"",
+      "                 \"The cones point out the coldest and the warmest station.\")",
       "",
       "# ===== 6. Let the bars grow into place =====",
       "target_heights = [(s - coldest_value) * 0.35 + 0.3 for s in degrees]",
-      "",
-      "def animate(t):",
+      "t = 0",
+      "while t < 2.5:",
+      "    rate(60)",
+      "    t = t + 1 / 60",
       "    share = min(1.0, t / 2.5)",
       "    smooth = share * share * (3 - 2 * share)     # a soft start and stop",
       "    for bar, target in zip(bars, target_heights):",
-      "        bar.set_height(target * smooth)",
+      "        height = max(0.01, target * smooth)",
+      "        bar.size = vector(0.34, height, 0.34)",
+      "        bar.pos = vector(bar.pos.x, height / 2, bar.pos.z)",
       "",
-      "scene.every_frame(animate)",
       "print()",
-      "print(\"Drag with the mouse to look around, scroll to fly back and forth.\")",
-      "print(\"The arrow keys fly like a drone: forward is wherever you are looking.\")",
-      "print(\"R or Reset view brings you back. Fullscreen is in the top right.\")",
-      ""
+      "print(\"Drag to look around, use the arrow keys and the wheel to fly.\")",
+      "print(\"R or Reset view brings you back. Fullscreen is in the top right.\")"
     ].join("\n"),
     forklaring: `
+
       <h3>Everything you know, in one program</h3>
       <p>This chapter uses nearly every technique from the course: functions, dictionaries, error handling, comprehensions, mathematics and 3D. What is different from before is that the data is real and that you do not know in advance what it looks like.</p>
       <h3>From globe to scene</h3>
       <p>SMHI gives latitude and longitude in degrees. The scene has coordinates around the origin. <code>to_scene</code> converts between the systems: subtract the middle of Sweden and multiply by a scale.</p>
-      <p>The minus sign on <code>z</code> is not arbitrary. In three.js positive z points <em>towards</em> the viewer, so without the minus the north of Sweden would end up at the front and the map would be mirrored. Sign errors like that are among the commonest things when you connect data to graphics — and they show up immediately, which is fortunate.</p>
+      <p>The minus sign on <code>z</code> is not arbitrary. In VPython and three.js positive z points <em>towards</em> the viewer, so without the minus the north of Sweden would end up at the front and the map would be mirrored. Sign errors like that are among the commonest things when you connect data to graphics — and they show up immediately, which is fortunate.</p>
       <h3>Height and colour carry the same information</h3>
       <p>Each bar gets both a height and a colour from the temperature. This is called <em>redundant encoding</em> and is deliberate: height reads well from the side, colour well from above. Turn the map and at least one of them always works.</p>
       <p><code>colour_for</code> first converts the temperature to a share between 0 and 1, then mixes the colour from it. <code>f"#{red:02x}"</code> writes the number as hexadecimal with two digits — the format colours are given in on the web.</p>
       <h3>Smooth animation</h3>
       <p><code>share * share * (3 - 2 * share)</code> looks like magic but is a well-known curve called <em>smoothstep</em>. It goes from 0 to 1 just as <code>share</code> does, but starts and stops gently instead of jerking. Almost all motion in games and interfaces passes through some such curve — straight linear movement looks mechanical to the eye.</p>
+      <h3>A bar is a box</h3>
+      <p>There is no special bar function — a bar is a <code>box</code>. The only thing to remember is that a box has its <code>pos</code> in the middle. For the foot to stand on the ground, the middle must be half the height up, which is why the animation sets both <code>size</code> and <code>pos</code>.</p>
+      <p>The outline of Sweden is just as simple: <code>data.sweden_outline()</code> gives the coast as lists of latitude and longitude, and the same <code>to_scene</code> that places the bars turns them into points for a <code>curve</code>. The map and the data use exactly the same conversion, which is why the bars land in the right places.</p>
+      <h3>The legend</h3>
+      <p>A map without a legend leaves the reader guessing. The colour scale to the right of the map is built like everything else in the scene: six boxes stacked on top of each other, in the colours that <code>colour_for</code> gives for evenly spread temperatures, with a <code>label</code> beside each. <code>scene.caption</code> writes a line under the picture saying what the bars and cones mean.</p>
       <h3>The camera</h3>
-      <p>The camera is free. Dragging with the mouse turns the view around the camera's own position — you can turn all the way round on the spot, not just orbit the map. The mouse wheel flies back and forth along your line of sight.</p>
-      <p>The arrow keys fly like a drone: forward goes in the direction you are looking, so if you point downwards you descend. Left and right always keep your height, and Page Up and Page Down go straight up and down. R or the Reset view button brings you back to the starting position.</p>
-      <p><code>scene.fullscreen()</code> or the button in the 3D tab fills the whole screen. Escape brings you back.</p>
-      <div class="uppgift"><strong>Exercise:</strong> swap parameter 1 for 4 (wind speed) or 6 (humidity) and watch the map change character. Then rebuild it so that <em>height</em> shows temperature and <em>colour</em> shows wind — two quantities in one picture.</div>`
+      <p><code>scene.center</code> is the point the camera looks at and <code>scene.forward</code> the direction it looks in, here down at an angle towards the map. Drag to look around and fly over the map with the arrow keys, the wheel or a pinch. R or Reset view takes you back, and Fullscreen fills the whole screen.</p>
+      <div class="uppgift"><strong>Exercise:</strong> swap parameter 1 for 4 (wind speed) or 6 (humidity) and watch the map change character. Then rebuild it so that <em>height</em> shows temperature and <em>colour</em> shows wind — two quantities in one picture.</div>
+    `
   },
   {
     del: "Final project", titel: "The model in the room", fil: "ch27_model_in_the_room.py",
     kod: [
       "import data",
-      "import scene",
       "import math",
+      "from vpython import scene, vector, box, cylinder, curve, image, group",
       "import numpy as np",
       "import matplotlib.pyplot as plt",
       "from sklearn.linear_model import LinearRegression",
@@ -2706,35 +2838,41 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       "MODEL = \"#ffc94a\"",
       "OUTLINE = \"#7c8ba5\"",
       "",
-      "scene.start()",
-      "scene.background(\"#0a1526\")",
-      "scene.camera(0, 14, 38)",
-      "scene.ground(46, \"#16294a\")",
+      "scene.title = \"The model in the room\"",
+      "scene.background = vector(0.04, 0.08, 0.15)",
+      "box(pos=vector(0, -0.1, 0), size=vector(46, 0.2, 46), color=vector(0.06, 0.1, 0.18))",
       "",
       "SCALE = 1.8",
       "def to_scene(lat, lon):",
       "    return (lon - 17.5) * SCALE, -(lat - 62.0) * SCALE",
       "",
-      "scene.sweden(to_scene, color=OUTLINE)",
+      "for polygon in data.sweden_outline():",
+      "    points = [vector(to_scene(lat, lon)[0], 0.05, to_scene(lat, lon)[1])",
+      "              for lat, lon in polygon + polygon[:1]]",
+      "    curve(pos=points, color=OUTLINE, radius=0.06)",
       "",
       "coldest_value, warmest_value = y.min(), y.max()",
       "def height_for(t):",
       "    return (t - coldest_value) * 0.35 + 0.3",
       "",
+      "def bar(x, z, height, colour, width):",
+      "    \"\"\"A bar is a box with its foot on the ground.\"\"\"",
+      "    return box(pos=vector(x, height / 2, z), size=vector(width, height, width), color=colour)",
+      "",
       "# The readings as wide green bars",
       "for i in range(len(y)):",
       "    x, z = to_scene(X[i, 0], X[i, 1])",
-      "    scene.bar(x, z, height_for(y[i]), color=MEASURED, width=0.34)",
+      "    bar(x, z, height_for(y[i]), MEASURED, 0.34)",
       "",
       "# The model guess as a grid of narrow yellow bars.",
-      "# scene.in_sweden() filters out points at sea and in neighbouring countries.",
+      "# data.in_sweden() filters out points at sea and in neighbouring countries.",
       "for lat in np.arange(55.5, 69.5, 1.0):",
       "    for lon in np.arange(11.5, 24.5, 1.2):",
-      "        if not scene.in_sweden(lat, lon):",
+      "        if not data.in_sweden(lat, lon):",
       "            continue",
       "        guessed = float(linear.predict([[lat, lon]])[0])",
       "        x, z = to_scene(lat, lon)",
-      "        scene.bar(x, z, height_for(guessed), color=MODEL, width=0.13)",
+      "        bar(x, z, height_for(guessed), MODEL, 0.13)",
       "",
       "# ===== 5. A legend set into the floor beside the map =====",
       "fig_legend, panel = plt.subplots(figsize=(6.0, 3.2))",
@@ -2755,40 +2893,48 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       "panel.axis(\"off\")",
       "fig_legend.tight_layout()",
       "",
-      "# A flat panel lying down: -90 degrees around the x axis puts it in the floor.",
-      "# The floor is 46 x 46, that is -23 to +23. The panel is drawn with a frame",
-      "# around the image, so we allow for it when placing it flush in the corner.",
+      "# An image lying in the floor: axis along the image's width (x) and up",
+      "# along its height, here towards the back (-z). The front faces",
+      "# cross(axis, up), which is straight up. The floor runs from -23 to +23.",
       "FLOOR = 23",
       "LEG_WIDTH, LEG_DEPTH = 19.0, 10.1",
-      "FRAME = 1.16                     # the frame is 16 % larger than the image",
+      "image(fig_legend, pos=vector(FLOOR - LEG_WIDTH / 2 - 0.6, 0.02, FLOOR - LEG_DEPTH / 2 - 0.6),",
+      "      width=LEG_WIDTH, height=LEG_DEPTH, axis=vector(1, 0, 0), up=vector(0, 0, -1))",
       "",
-      "leg_x = FLOOR - LEG_WIDTH * FRAME / 2",
-      "leg_z = FLOOR - LEG_DEPTH * FRAME / 2",
+      "# ===== 6. Three screens =====",
+      "# A screen is a composite object, like the robot arm in chapter 20: the chart,",
+      "# a frame behind it and a stand down to the floor, in a group. Turn the",
+      "# group and everything turns together.",
+      "FRAME = vector(0.42, 0.47, 0.56)",
+      "STAND = vector(0.55, 0.6, 0.68)",
       "",
-      "legend = scene.panel(leg_x, 0.05, leg_z, width=LEG_WIDTH, height=LEG_DEPTH,",
-      "                    image=scene.chart_to_image(fig_legend))",
-      "legend.rotate(-math.pi / 2, 0, 0)",
-      "plt.close(fig_legend)",
+      "def screen(figure, pos, width, turn=0.0):",
+      "    g = group(pos=pos, axis=vector(1, 0, 0).rotate(turn, vector(0, 1, 0)))",
+      "    picture = image(figure, parent=g, width=width, frame=False)",
+      "    h = picture.height",
+      "    box(parent=g, pos=vector(0, 0, -0.3), size=vector(width + 0.7, h + 0.7, 0.55), color=FRAME)",
+      "    cylinder(parent=g, pos=vector(0, -pos.y, -0.6), axis=vector(0, pos.y - h / 2, 0),",
+      "             radius=0.45, color=STAND)",
+      "    box(parent=g, pos=vector(0, 0.15 - pos.y, -0.6), size=vector(4, 0.3, 2.2), color=STAND)",
+      "    return g",
       "",
-      "# ===== 6. Three screens side by side =====",
-      "# The side screens are angled 20 degrees towards the middle.",
-      "scene.chart_screen(-15.5, 15, -19, width=11, height=8.2,",
-      "                  figure=fig_a, turn=20)",
-      "scene.chart_screen(0, 15, -23, width=11, height=8.2, figure=fig_b)",
-      "scene.chart_screen(15.5, 15, -19, width=11, height=8.2,",
-      "                  figure=fig_c, turn=-20)",
+      "# The side screens are turned 20 degrees towards the middle.",
+      "TURN = math.radians(20)",
+      "screen(fig_a, vector(-15.5, 10, -19), 11, TURN)",
+      "screen(fig_b, vector(0, 10, -23), 11)",
+      "screen(fig_c, vector(15.5, 10, -19), 11, -TURN)",
       "",
-      "scene.look_at(0, 6, -6)      # aim the view between the map and the screens",
+      "scene.center = vector(0, 6, -6)          # aim between the map and the screens",
+      "scene.camera.pos = vector(0, 14, 38)",
       "",
       "print(\"Wide green bars = measured. Narrow yellow = the model guess.\")",
       "print(\"The legend is set into the floor, bottom right.\")",
       "print()",
-      "print(\"Steering: drag with the mouse to look around, scroll to fly.\")",
-      "print(\"The arrow keys fly like a drone: forward is wherever you are looking.\")",
-      "print(\"Press R or Reset view to come back here.\")",
-      ""
+      "print(\"Drag to look around, use the arrow keys and the wheel to fly.\")",
+      "print(\"Press R or Reset view to come back here.\")"
     ].join("\n"),
     forklaring: `
+
       <h3>Seeing a model instead of reading about it</h3>
       <p>A mean error of 2.1 °C says almost nothing until you see what it means. Here the model's guesses stand next to reality in the same room: green bars are measured temperatures, yellow ones are what the linear model believes about each place.</p>
       <p>Look at the shape. The yellow ones form a perfect plane sloping evenly from south to north — which is precisely what linear regression <em>can</em> do, and nothing else. The green ones jump up and down: the coast is milder than inland, the mountains colder than anything. The difference between the two patterns <strong>is</strong> the model's error, visible as distance.</p>
@@ -2796,12 +2942,15 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       <p><code>LinearRegression</code> fits a plane: temperature = a·latitude + b·longitude + c. Three numbers, and that is the whole model. It is never especially accurate, but it can be understood — <code>coef_[0]</code> states outright how many degrees colder it gets per degree of latitude north.</p>
       <p><code>GradientBoostingRegressor</code> builds 120 trees that correct each other, exactly as XGBoost did in chapter 22. It gets a far lower error, but you can no longer point at a number and say what it learned.</p>
       <p>That is a real trade-off in the field, not an exercise: <strong>simple and explainable, or accurate and opaque.</strong> In medicine and law the first is often chosen even when the second is better on paper.</p>
-      <div class="fallgrop"><strong>Note:</strong> both models are measured here on the same data they were trained on, which chapter 22 warned about. The tree model therefore looks better than it is. An honest measure needs <code>train_test_split</code> — try adding it.</div>
       <h3>A chart as a texture</h3>
-      <p><code>scene.chart_screen(...)</code> takes the matplotlib figure you just drew, turns it into an image, and puts it on a screen in the 3D room.</p>
+      <p><code>image(figure, pos=..., width=...)</code> takes the matplotlib figure you just drew, turns it into an image and puts it up as a flat surface in the 3D room. Which way it faces is controlled by the same two vectors as everything else: <code>axis</code> along the width of the image and <code>up</code> along its height. The legend lies flat because its <code>up</code> points backwards along the floor.</p>
+      <p>The charts stand in screens that the program builds itself in <code>screen()</code>: the image, a frame and a stand in a <code>group</code>, just like the robot arm in chapter 20. The image and the frame are counted from the middle of the group, and the stand reaches the floor because its length is worked out from the height of the screen. The side screens are angled by turning the group's <code>axis</code> around the y axis — the image, frame and stand follow.</p>
       <p>Technically the route is: matplotlib renders the figure to a PNG in memory, the image is encoded as text with base64, the text is passed over to JavaScript, three.js loads it as a <em>texture</em> and puts it on a plane. Texture means exactly that — an image dressed onto a surface, the same technique that gives a game character a face.</p>
       <p>The point is that the map and the charts belong together. Instead of switching between two tabs, the analysis stands on screens behind the landscape it describes, and you can turn both at once.</p>
-      <div class="uppgift"><strong>Exercise:</strong> add longitude to the chart — can you see the coast deviating? Then swap the yellow surface for the tree model's guesses instead of the linear ones. Does it follow the green bars better? And add a third feature, such as the station's height above sea level if you can find it in SMHI's data.</div>`
+      <div class="fallgrop"><strong>Note:</strong> both models are measured here on the same data they were trained on, which chapter 22 warned about. The tree model therefore looks better than it is. An honest measure needs <code>train_test_split</code> — try adding it.</div>
+      <div class="fallgrop"><strong>Worth knowing:</strong> <code>image</code> and <code>group</code> are Pytho additions, and <code>data.in_sweden</code> and <code>data.sweden_outline</code> belong to Pytho's data module. The boxes, curves and camera are standard VPython.</div>
+      <div class="uppgift"><strong>Exercise:</strong> add longitude to the chart — can you see the coast deviating? Then swap the yellow surface for the tree model's guesses instead of the linear ones. Does it follow the green bars better? And add a third feature, such as the station's height above sea level if you can find it in SMHI's data.</div>
+    `
   },
   {
     del: "Final project", titel: "A small language model", fil: "ch28_language_model.py",
