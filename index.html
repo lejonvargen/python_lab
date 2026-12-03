@@ -5,7 +5,7 @@
 <script>
   /* ===== Versionen definieras HÄR och bara här. =====
      Höj sista siffran vid varje ny build. Allt annat följer automatiskt. */
-  window.PYTHONLABBET_VERSION = "1.98";
+  window.PYTHONLABBET_VERSION = "2.00";
 
   /* Språkvalet görs här uppe, innan sidan ritas. Webbläsaren avgör tidigt
      om den ska erbjuda översättning, och hinner den se svensk markup
@@ -695,6 +695,62 @@
     display: block; max-width: 100%; height: auto;
     margin: 10px 0; border: 1px solid var(--line); border-radius: 8px;
   }
+  /* ---- knappraden för pekskärm ---- */
+  #app-root .pekrad {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    padding: 6px 10px; border-bottom: 1px solid var(--line);
+  }
+  #app-root .pekrad[hidden] { display: none; }
+  #app-root .pekknapp {
+    min-height: 44px; min-width: 44px; padding: 6px 12px;
+    display: inline-flex; align-items: center; gap: 7px;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  #app-root .pekknapp:active { background: rgba(255, 201, 74, .18); border-color: var(--amber); }
+  #app-root .pekikon { font-size: 18px; line-height: 1; }
+  #app-root .pekknapp[data-pek="kormarkerat"] { margin-left: auto; }
+  @media (max-width: 720px) {
+    #app-root .pektext { display: none; }
+    #app-root .pekknapp[data-pek="kormarkerat"] { margin-left: 0; }
+  }
+  /* På en pekskärm följer appens höjd den yta som syns, så att skärm-
+     tangentbordet inte täcker utskriften och inmatningsraden. */
+  @media (pointer: coarse) {
+    #app-root { height: var(--synlig-hojd, 100svh); }
+  }
+
+  /* ---- diagnosläge ---- */
+  #app-root #diagnos-dialog { max-width: 820px; max-height: 92%; }
+  #app-root .diagnos-sektion { font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--amber); margin: 16px 0 6px; font-weight: 600; }
+  #app-root .diagnos-tabell { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  #app-root .diagnos-tabell td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  #app-root .diagnos-tabell td:first-child { color: var(--chalk-dim); width: 42%; }
+  #app-root .diagnos-tabell td:last-child { width: 28px; text-align: center; }
+  #app-root .diagnos-tabell .ja { color: var(--mint, #6ee7b7); }
+  #app-root .diagnos-tabell .nej { color: var(--coral); }
+  #app-root .diagnos-tabell .kanske { color: var(--amber); }
+  #app-root .diagnos-varde { font-family: var(--mono); font-size: 12.5px; word-break: break-word; }
+  #app-root .diagnos-prov { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  #app-root .diagnos-prov .knapp { min-height: 40px; }
+  #app-root #diagnos-falt { width: 100%; font-size: 16px; padding: 10px; margin: 6px 0;
+    background: var(--blueprint); color: var(--chalk); border: 1px solid var(--line); border-radius: 8px; }
+  #app-root .diagnos-hjalp { font-size: 13px; color: var(--chalk-dim); margin: 4px 0 8px; }
+  #app-root .diagnos-rapport { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap;
+    background: var(--blueprint); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px; max-height: 180px; overflow: auto; margin: 8px 0 0; }
+  #app-root .om-diagnos { background: none; border: 0; color: var(--chalk-dim); text-decoration: underline;
+    font: inherit; font-size: 12px; cursor: pointer; padding: 4px 6px; }
+
+  /* Avsluta helskärm inne i själva 3D-vyn. Knappen i flikraden syns inte i
+     helskärm, och utan Esc-tangent (pekskärm, bilskärm) fanns annars ingen
+     väg ut utom att ladda om sidan. */
+  #app-root .scen-lamna { display: none; }
+  #app-root #panel-scen:fullscreen .scen-lamna {
+    display: block; position: absolute; top: 14px; right: 14px; z-index: 5;
+    font-size: 16px; padding: 10px 16px; min-height: 44px;
+    background: rgba(8, 16, 30, .78); border-color: var(--line);
+  }
   #app-root .scenruta {
     width: 100%; height: 100%; min-height: 0;
     display: flex; align-items: center; justify-content: center;
@@ -1272,6 +1328,15 @@
         <button class="knapp kor" id="kor-knapp" disabled data-i18n="ui.kor" data-i18n-title="ui.kor_tips"></button>
         <button class="knapp stoppa" id="stoppa-knapp" hidden data-i18n="ui.stoppa" data-i18n-title="ui.stoppa_tips"></button>
       </div>
+      <!-- Pekskärm utan tangentbord (surfplatta, bilskärm, telefon): det som
+           annars bara går med Ctrl, Tab och Shift+Tab. -->
+      <div class="pekrad" id="pekrad" hidden>
+        <button type="button" class="knapp pekknapp" data-pek="angra"><span class="pekikon">↶</span><span class="pektext"></span></button>
+        <button type="button" class="knapp pekknapp" data-pek="gorom"><span class="pekikon">↷</span><span class="pektext"></span></button>
+        <button type="button" class="knapp pekknapp" data-pek="indrag"><span class="pekikon">⇥</span><span class="pektext"></span></button>
+        <button type="button" class="knapp pekknapp" data-pek="minska"><span class="pekikon">⇤</span><span class="pektext"></span></button>
+        <button type="button" class="knapp pekknapp" data-pek="kormarkerat"><span class="pekikon">▶</span><span class="pektext"></span></button>
+      </div>
       <details class="uppgiftsrad" id="uppgiftsrad" hidden>
         <summary id="uppgiftsrubrik"></summary>
         <div id="uppgiftstext"></div>
@@ -1336,6 +1401,7 @@
         </div>
       </div>
       <div class="flikinnehall" id="panel-scen" hidden>
+        <button type="button" class="knapp scen-lamna" id="scen-lamna"></button>
         <div id="scenruta" class="scenruta"><p class="tomt" data-i18n-html="scen.tom"></p></div>
         <div class="scenstyr" id="scenstyr" hidden>
           <div class="styrkors">
@@ -1617,6 +1683,27 @@ window.PYTHONLAB_START = function (SPRAK) {
       return true;
     }
 
+    /* Indrag av hela rader, även när ingenting är markerat (Tab sätter då
+       in mellanslag vid markören). Används av knappen ⇥ på pekskärm. */
+    function indragRader(view) {
+      var st = view.state, sel = st.selection.main;
+      var forsta = st.doc.lineAt(sel.from);
+      var sistaPos = sel.to > sel.from && st.doc.lineAt(sel.to).from === sel.to ? sel.to - 1 : sel.to;
+      var sista = st.doc.lineAt(sistaPos);
+      var flera = sista.number > forsta.number;
+      var andringar = [];
+      for (var n = forsta.number; n <= sista.number; n++) {
+        var rad = st.doc.line(n);
+        if (flera && !rad.text.trim()) continue;
+        andringar.push({ from: rad.from, insert: "    " });
+      }
+      if (!andringar.length) return true;
+      var ch = st.changes(andringar);
+      view.dispatch({ changes: ch, userEvent: "input.indent",
+                      selection: { anchor: ch.mapPos(sel.anchor, 1), head: ch.mapPos(sel.head, 1) } });
+      return true;
+    }
+
     // ---- appens kortkommandon, före allt annat ----
     var kommandon = CMx.Prec.highest(CMx.keymap.of([
       { key: "Mod-Enter", preventDefault: true, run: function () { korFranRedigeraren(); return true; } },
@@ -1643,7 +1730,11 @@ window.PYTHONLAB_START = function (SPRAK) {
 
     var tillagg = [
       CMx.lineNumbers(), CMx.highlightActiveLineGutter(), CMx.highlightSpecialChars(),
-      CMx.history(), CMx.drawSelection(), CMx.dropCursor(),
+      // Varje indrag (Tab, Shift+Tab, knapparna ⇥ ⇤) blir ett eget steg att
+      // ångra, även om man trycker flera gånger i snabb följd.
+      CMx.history({ joinToEvent: function (tr, intill) {
+        return intill && !tr.isUserEvent("input.indent") && !tr.isUserEvent("delete.dedent");
+      } }), CMx.drawSelection(), CMx.dropCursor(),
       CMx.EditorState.allowMultipleSelections.of(true), CMx.indentOnInput(),
       CMx.syntaxHighlighting(farger), CMx.bracketMatching(), CMx.closeBrackets(),
       CMx.autocompletion({ icons: false }), CMx.rectangularSelection(), CMx.crosshairCursor(),
@@ -1739,7 +1830,19 @@ window.PYTHONLAB_START = function (SPRAK) {
         cmVy.dispatch({ selection: { anchor: begransa(a), head: begransa(b === undefined ? a : b) },
                         scrollIntoView: true });
       },
-      focus: function () { cmVy.focus(); },
+      // Kod som vill flytta markören hit (kapitelbyte, Återställ, Gå till
+      // rad …) går genom den här. På en pekskärm utan tangentbord skulle det
+      // fälla upp skärmtangentbordet, så där görs det bara om koden redan
+      // har fokus. Trycker man själv i koden fokuserar CodeMirror som vanligt.
+      focus: function () {
+        if (tryckskarm() && !cmVy.hasFocus) return;
+        cmVy.focus();
+      },
+      // Knapparna i pekraden: samma sak som Ctrl+Z, Ctrl+Y, Tab och Shift+Tab.
+      kommando: function (namn) {
+        var f = { angra: CMx.undo, gorom: CMx.redo, indrag: indragRader, minska: CMx.indentLess }[namn];
+        return f ? f(cmVy) : false;
+      },
       get scrollTop() { return cmVy.scrollDOM.scrollTop; },
       set scrollTop(v) { cmVy.scrollDOM.scrollTop = v; },
       get scrollLeft() { return cmVy.scrollDOM.scrollLeft; },
@@ -1968,6 +2071,18 @@ window.PYTHONLAB_START = function (SPRAK) {
   var AR_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
                (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+  /* Teslas webbläsare kan inte hämta ner filer eller öppna filväljaren.
+     Där förklarar Pytho det i stället för att ingenting händer. Koden
+     sparas ändå automatiskt i webbläsaren. ?filer=1 slår på knapparna
+     igen, om en senare version av bilens webbläsare skulle klara det. */
+  var AR_TESLA = /\bTesla\//.test(navigator.userAgent);
+  var tvingaFiler = /[?&]filer=1\b/.test(location.search);
+  function filerSaknas() {
+    if (!AR_TESLA || tvingaFiler) return false;
+    alert(SPRAK.pek.inga_filer);
+    return true;
+  }
+
   function kanDelaFil(fil) {
     try { return !!(navigator.canShare && navigator.canShare({ files: [fil] })); }
     catch (e) { return false; }
@@ -1988,6 +2103,7 @@ window.PYTHONLAB_START = function (SPRAK) {
 
   /* Sparar en blob under ett namn. Returnerar ett löfte som alltid löses. */
   function sparaTillDatorn(blob, namn) {
+    if (filerSaknas()) return Promise.resolve();
     if (AR_IOS && typeof File === "function") {
       var fil = new File([blob], namn, { type: blob.type || "application/octet-stream" });
       if (kanDelaFil(fil)) {
@@ -2100,8 +2216,9 @@ window.PYTHONLAB_START = function (SPRAK) {
     var vv = window.visualViewport;
     if (!vv) return;
     var rot = document.getElementById("app-root");
+    var grovPekare = window.matchMedia ? window.matchMedia("(pointer: coarse)") : null;
     function anpassa() {
-      if (mobilfraga && mobilfraga.matches) {
+      if ((mobilfraga && mobilfraga.matches) || (grovPekare && grovPekare.matches)) {
         rot.style.setProperty("--synlig-hojd", Math.round(vv.height) + "px");
         if (window.scrollY) window.scrollTo(0, 0);
       } else {
@@ -2179,6 +2296,10 @@ window.PYTHONLAB_START = function (SPRAK) {
     rensaKnapp.style.display = scenAktiv ? "none" : "";
   }
   document.getElementById("helskarm-knapp").addEventListener("click", function () { helskarm(); });
+  document.getElementById("scen-lamna").addEventListener("click", function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+  });
   aterstallKnapp.addEventListener("click", function () { aterstallVy(); });
   flikAi.addEventListener("click", function () { visaFlik("ai"); });
   flikLektion.addEventListener("click", function () { visaFlik("lektion"); });
@@ -2292,6 +2413,7 @@ window.PYTHONLAB_START = function (SPRAK) {
     flikScen.classList.add("vald");
     sattKnappsynlighet(true);
     helskarmKnapp.textContent = i_helskarm ? SPRAK.ord.avsluta_helskarm : SPRAK.ord.helskarm;
+    document.getElementById("scen-lamna").textContent = "✕  " + SPRAK.ord.avsluta_helskarm;
     if (!i_helskarm) {
       panelLektion.hidden = true;
       panelUtskrift.hidden = true;
@@ -3673,6 +3795,7 @@ window.PYTHONLAB_START = function (SPRAK) {
   }
 
   async function sparaFil(sparaSom) {
+    if (filerSaknas()) return;
     if (harFilsystem()) {
       try {
         var handtag = filhandtag;
@@ -3754,6 +3877,7 @@ window.PYTHONLAB_START = function (SPRAK) {
   }
 
   async function oppnaFil() {
+    if (filerSaknas()) return;
     if (typeof window.showOpenFilePicker === "function") {
       try {
         var val = await window.showOpenFilePicker({ types: FILTYP });
@@ -3810,18 +3934,32 @@ window.PYTHONLAB_START = function (SPRAK) {
      läggs till senare — så ingen knapp behöver komma ihåg det själv.
      (Start-knappen glömdes när det sköttes knapp för knapp.)
 
-     Undantag: telefonen, där tangentbordet skulle fällas upp, och
-     tangentbordet, så att den som tabbar genom kapitellistan blir kvar där. */
+     Undantag: telefonen och andra pekskärmar (surfplatta, bilens skärm),
+     där tangentbordet skulle fällas upp, och tangentbordet, så att den som
+     tabbar genom kapitellistan blir kvar där. */
   var senastePekare = -Infinity;
-  document.addEventListener("pointerdown", function () { senastePekare = Date.now(); }, true);
+  var senastVarTryck = false;
+  var baraTryck = window.matchMedia ? window.matchMedia("(hover: none) and (pointer: coarse)") : null;
+  document.addEventListener("pointerdown", function (e) {
+    senastePekare = Date.now();
+    senastVarTryck = e.pointerType === "touch" || e.pointerType === "pen";
+  }, true);
+  document.addEventListener("keydown", function () { senastVarTryck = false; }, true);
+
+  /* Styrs Pytho just nu med fingret? Senaste tryck var ett finger, eller
+     skärmen har bara pekfunktion (ingen mus) — som i en Tesla, där tryck
+     ibland rapporteras som musklick. Ett fysiskt tangentbord nollställer. */
+  function tryckskarm() {
+    return senastVarTryck || !!(baraTryck && baraTryck.matches);
+  }
 
   function fokusEfterByte() {
-    if (arMobil() || Date.now() - senastePekare > 1500) return;
+    if (arMobil() || tryckskarm() || Date.now() - senastePekare > 1500) return;
     kodruta.focus();
     // Säkerhetsnät: om webbläsaren flyttar fokus efter klicket (Edge kan
     // ge det till knappen man klickade på) tas det tillbaka.
     setTimeout(function () {
-      if (arMobil() || !omOverlagring.hidden || !flikRuta.hidden) return;
+      if (arMobil() || tryckskarm() || !omOverlagring.hidden || !flikRuta.hidden) return;
       var a = document.activeElement;
       if (!a || a === document.body || a.closest(".filrad, .lektion, label")) kodruta.focus();
     }, 0);
@@ -4259,6 +4397,7 @@ window.PYTHONLAB_START = function (SPRAK) {
   }
 
   document.getElementById("ny-datafil-knapp").addEventListener("click", function () {
+    if (filerSaknas()) return;
     datavaljare.click();
   });
   datavaljare.addEventListener("change", async function () {
@@ -5971,6 +6110,241 @@ if not getattr(_sympy.plot, '_labb', False):
     omOverlagring.hidden = true;
   });
   document.getElementById("om-aterstall").addEventListener("click", aterstallAllt);
+
+  /* ---- knappraden för pekskärm ----
+     Visas på pekskärmar (grov pekare) och så fort någon trycker med fingret.
+     Trycket på en knapp får inte ta fokus från koden — då skulle markeringen
+     försvinna och skärmtangentbordet fällas ner och upp igen. */
+  (function pekraden() {
+    var rad = document.getElementById("pekrad");
+    if (!rad || !kodruta.kommando) return;
+    var grov = window.matchMedia ? window.matchMedia("(pointer: coarse)") : null;
+    var harTryckt = false;
+    var knappar = rad.querySelectorAll(".pekknapp");
+    for (var i = 0; i < knappar.length; i++) {
+      var namn = knappar[i].getAttribute("data-pek");
+      knappar[i].querySelector(".pektext").textContent = SPRAK.pek[namn];
+      knappar[i].setAttribute("aria-label", SPRAK.pek[namn]);
+      knappar[i].title = SPRAK.pek[namn + "_tips"] || SPRAK.pek[namn];
+    }
+    function visa() { rad.hidden = !(harTryckt || (grov && grov.matches)); }
+    document.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" && !harTryckt) { harTryckt = true; visa(); }
+    }, true);
+    if (grov && grov.addEventListener) grov.addEventListener("change", visa);
+    visa();
+    rad.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+    rad.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    rad.addEventListener("click", function (e) {
+      var k = e.target.closest(".pekknapp");
+      if (!k) return;
+      var namn = k.getAttribute("data-pek");
+      if (namn === "kormarkerat") { if (!korKnapp.disabled) korFranRedigeraren(); return; }
+      kodruta.kommando(namn);
+      markeraAndrad();
+    });
+  })();
+
+  /* ---- diagnosläge ----
+     ?diagnos=1 i adressen, eller länken i Om Pytho. Visar vad webbläsaren
+     klarar, så att man kan felsöka på en enhet man inte har framför sig
+     (en bilskärm, en skoldator). Ingenting skickas någonstans. */
+  var diagnosOverlagring = null;
+  function visaDiagnos() {
+    var D = SPRAK.diagnos;
+    omOverlagring.hidden = true;
+    if (diagnosOverlagring) diagnosOverlagring.remove();
+    var o = document.createElement("div");
+    o.className = "overlagring"; o.id = "diagnos-overlagring";
+    o.innerHTML = '<div class="dialog" id="diagnos-dialog" role="dialog" aria-modal="true">' +
+      '<h2 class="dialog-rubrik"></h2><p class="dialog-ingress"></p><div id="diagnos-innehall"></div>' +
+      '<div class="dialog-fot"><button class="knapp" id="diagnos-kopiera"></button>' +
+      '<button class="knapp kor" id="diagnos-stang"></button></div></div>';
+    document.getElementById("app-root").appendChild(o);
+    diagnosOverlagring = o;
+    o.querySelector(".dialog-rubrik").textContent = D.rubrik;
+    o.querySelector(".dialog-ingress").textContent = D.ingress;
+    var innehall = o.querySelector("#diagnos-innehall");
+    var rapport = [];
+    var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+    function sektion(rubrik) {
+      var h = document.createElement("div"); h.className = "diagnos-sektion"; h.textContent = rubrik;
+      innehall.appendChild(h);
+      var t = document.createElement("table"); t.className = "diagnos-tabell";
+      innehall.appendChild(t);
+      rapport.push("", "## " + rubrik);
+      return t;
+    }
+    function rad(tabell, etikett, varde, bedomning) {
+      var tr = document.createElement("tr");
+      var tecken = bedomning === true ? "✓" : bedomning === false ? "✗" : bedomning === "?" ? "?" : "";
+      var klass = bedomning === true ? "ja" : bedomning === false ? "nej" : "kanske";
+      tr.innerHTML = "<td></td><td class=\"diagnos-varde\"></td><td class=\"" + klass + "\"></td>";
+      tr.children[0].textContent = etikett;
+      tr.children[1].textContent = String(varde);
+      tr.children[2].textContent = tecken;
+      tabell.appendChild(tr);
+      rapport.push(etikett + ": " + varde + (tecken ? "  " + tecken : ""));
+      return tr.children[1];
+    }
+    var ja = D.ja, nej = D.nej;
+
+    var t = sektion(D.s_webblasare);
+    rad(t, D.version, "Pytho " + window.PYTHONLABBET_VERSION);
+    rad(t, D.useragent, navigator.userAgent);
+    var chrome = (navigator.userAgent.match(/Chrom(?:e|ium)\/(\d+)/) || [])[1];
+    if (chrome) rad(t, D.chromium, chrome, +chrome >= 100 ? true : "?");
+    rad(t, D.tesla, AR_TESLA ? ja : nej);
+    rad(t, D.skarm, screen.width + " × " + screen.height + " (" + D.pixeltathet + " " + (window.devicePixelRatio || 1) + ")");
+    rad(t, D.fonster, window.innerWidth + " × " + window.innerHeight);
+    rad(t, D.mobillayout, arMobil() ? ja : nej);
+    rad(t, D.sprak, (navigator.languages || [navigator.language]).join(", "));
+
+    t = sektion(D.s_pek);
+    rad(t, D.pekare, mq("(pointer: coarse)") ? D.grov : mq("(pointer: fine)") ? D.fin : D.ingen);
+    rad(t, D.nagon_mus, mq("(any-pointer: fine)") ? ja : nej);
+    rad(t, D.hovra, mq("(hover: hover)") ? ja : nej);
+    rad(t, D.pekpunkter, navigator.maxTouchPoints || 0);
+    rad(t, D.pekrad_visas, document.getElementById("pekrad").hidden ? nej : ja);
+    var vv = window.visualViewport;
+    var synligCell = rad(t, D.synlig_yta, "");
+    var lagstCell = rad(t, D.tangentbord_krymper, D.inte_provat, "?");
+    var lagsta = Infinity, start = vv ? vv.height : window.innerHeight;
+    function matYta() {
+      var h = vv ? vv.height : window.innerHeight;
+      synligCell.textContent = Math.round(vv ? vv.width : window.innerWidth) + " × " + Math.round(h);
+      if (h < lagsta) lagsta = h;
+      if (start - lagsta > 80) {
+        lagstCell.textContent = ja + " (" + Math.round(start) + " → " + Math.round(lagsta) + ")";
+        lagstCell.nextSibling.textContent = "✓"; lagstCell.nextSibling.className = "ja";
+      }
+    }
+    matYta();
+    if (vv) vv.addEventListener("resize", matYta);
+    window.addEventListener("resize", matYta);
+    var hjalp = document.createElement("p"); hjalp.className = "diagnos-hjalp"; hjalp.textContent = D.falt_hjalp;
+    innehall.appendChild(hjalp);
+    var falt = document.createElement("input"); falt.id = "diagnos-falt"; falt.type = "text";
+    falt.placeholder = D.falt_platshallare; falt.setAttribute("autocomplete", "off");
+    innehall.appendChild(falt);
+    var tangentTabell = document.createElement("table"); tangentTabell.className = "diagnos-tabell";
+    innehall.appendChild(tangentTabell);
+    var tangentCell = rad(tangentTabell, D.tangenter, "—");
+    var sedda = {};
+    falt.addEventListener("keydown", function (e) {
+      var namn = (e.ctrlKey ? "Ctrl+" : "") + (e.altKey ? "Alt+" : "") + (e.metaKey ? "Meta+" : "") + e.key;
+      if (["Tab", "Escape", "Control"].indexOf(e.key) >= 0 || e.ctrlKey) sedda[namn] = true;
+      tangentCell.textContent = namn + (Object.keys(sedda).length ? "   (" + D.specialtangenter + ": " + Object.keys(sedda).join(", ") + ")" : "");
+      if (e.key === "Tab") e.preventDefault();
+    });
+
+    t = sektion(D.s_filer);
+    rad(t, D.nedladdning, "download" in document.createElement("a") ? ja : nej, "?");
+    rad(t, D.spara_dialog, typeof window.showSaveFilePicker === "function" ? ja : nej);
+    rad(t, D.oppna_dialog, typeof window.showOpenFilePicker === "function" ? ja : nej);
+    rad(t, D.dela, navigator.canShare ? ja : nej);
+    rad(t, D.filer_avstangda, AR_TESLA && !tvingaFiler ? ja : nej);
+    var prov = document.createElement("div"); prov.className = "diagnos-prov";
+    prov.innerHTML = '<button class="knapp" id="diagnos-ladda"></button><button class="knapp" id="diagnos-valj"></button>' +
+      '<button class="knapp" id="diagnos-hel"></button>';
+    innehall.appendChild(prov);
+    var provTabell = document.createElement("table"); provTabell.className = "diagnos-tabell";
+    innehall.appendChild(provTabell);
+    var laddaCell = rad(provTabell, D.prov_nedladdning, D.inte_provat, "?");
+    var valjCell = rad(provTabell, D.prov_filvaljare, D.inte_provat, "?");
+    var helCell = rad(provTabell, D.prov_helskarm, D.inte_provat, "?");
+    prov.querySelector("#diagnos-ladda").textContent = D.knapp_ladda;
+    prov.querySelector("#diagnos-valj").textContent = D.knapp_valj;
+    prov.querySelector("#diagnos-hel").textContent = D.knapp_hel;
+    prov.querySelector("#diagnos-ladda").addEventListener("click", function () {
+      try {
+        laddaNerLank(new Blob(["Pytho " + window.PYTHONLABBET_VERSION + " diagnos\n"], { type: "text/plain" }), "pytho-diagnos.txt");
+        laddaCell.textContent = D.ladda_skickad;
+      } catch (e) { laddaCell.textContent = D.fel + ": " + e.message; }
+    });
+    prov.querySelector("#diagnos-valj").addEventListener("click", function () {
+      var inp = document.createElement("input"); inp.type = "file";
+      inp.addEventListener("change", function () {
+        valjCell.textContent = inp.files && inp.files.length ? ja + " (" + inp.files[0].name + ")" : nej;
+      });
+      valjCell.textContent = D.valj_oppnad;
+      try { inp.click(); } catch (e) { valjCell.textContent = D.fel + ": " + e.message; }
+    });
+    prov.querySelector("#diagnos-hel").addEventListener("click", function () {
+      var el = document.getElementById("diagnos-dialog");
+      if (!el.requestFullscreen) { helCell.textContent = nej; return; }
+      el.requestFullscreen().then(function () {
+        helCell.textContent = ja;
+        setTimeout(function () { if (document.fullscreenElement) document.exitFullscreen(); }, 1500);
+      }).catch(function (e) { helCell.textContent = nej + " (" + e.message + ")"; });
+    });
+
+    t = sektion(D.s_lagring);
+    var idbCell = rad(t, D.indexeddb, typeof indexedDB !== "undefined" ? D.provar : nej);
+    var lsOk = false;
+    try { localStorage.setItem("pytho.diagnos", "1"); lsOk = localStorage.getItem("pytho.diagnos") === "1"; localStorage.removeItem("pytho.diagnos"); } catch (e) { /* */ }
+    rad(t, D.localstorage, lsOk ? ja : nej, lsOk);
+    var bestandigCell = rad(t, D.bestandig, "…");
+    var utrymmeCell = rad(t, D.utrymme, "…");
+    if (navigator.storage && navigator.storage.persisted) {
+      navigator.storage.persisted().then(function (b) { bestandigCell.textContent = b ? ja : nej; });
+    } else bestandigCell.textContent = "—";
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(function (u) {
+        utrymmeCell.textContent = Math.round((u.usage || 0) / 1e6) + " MB / " + Math.round((u.quota || 0) / 1e6) + " MB";
+      });
+    } else utrymmeCell.textContent = "—";
+    if (typeof indexedDB !== "undefined") {
+      oppnaLager().then(function (db) {
+        db.close(); idbCell.textContent = ja; idbCell.nextSibling.textContent = "✓"; idbCell.nextSibling.className = "ja";
+      }).catch(function (e) { idbCell.textContent = nej + " (" + (e && e.message || e) + ")"; });
+    }
+
+    t = sektion(D.s_teknik);
+    rad(t, D.wasm, typeof WebAssembly === "object" ? ja : nej, typeof WebAssembly === "object");
+    var gl = false;
+    try { var c = document.createElement("canvas"); gl = !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { /* */ }
+    rad(t, D.webgl, gl ? ja : nej, gl);
+    rad(t, D.weblocks, navigator.locks ? ja : nej);
+    rad(t, D.broadcast, typeof BroadcastChannel === "function" ? ja : nej);
+    rad(t, D.helskarm_api, document.documentElement.requestFullscreen ? ja : nej);
+    rad(t, D.python, pyodide ? D.python_klar : statusText.textContent, !!pyodide);
+    rad(t, D.minne, navigator.deviceMemory ? navigator.deviceMemory + " GB" : "—");
+    rad(t, D.karnor, navigator.hardwareConcurrency || "—");
+
+    var pre = document.createElement("pre"); pre.className = "diagnos-rapport"; pre.id = "diagnos-rapport";
+    innehall.appendChild(pre);
+    function rapportText() {
+      // Läs om tabellerna, så att provresultaten kommer med.
+      var rader = ["Pytho diagnos " + new Date().toISOString()];
+      innehall.querySelectorAll(".diagnos-sektion, .diagnos-tabell tr").forEach(function (el) {
+        if (el.classList.contains("diagnos-sektion")) rader.push("", "## " + el.textContent);
+        else rader.push(el.children[0].textContent + ": " + el.children[1].textContent + (el.children[2].textContent ? "  " + el.children[2].textContent : ""));
+      });
+      return rader.join("\n");
+    }
+    function uppdateraRapport() { pre.textContent = rapportText(); }
+    setTimeout(uppdateraRapport, 600);
+    o.addEventListener("click", function () { setTimeout(uppdateraRapport, 300); });
+    falt.addEventListener("keyup", uppdateraRapport);
+
+    var kopiera = o.querySelector("#diagnos-kopiera");
+    kopiera.textContent = D.kopiera;
+    kopiera.addEventListener("click", function () {
+      uppdateraRapport();
+      var klar = function () { kopiera.textContent = D.kopierad; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(pre.textContent).then(klar, function () { kopiera.textContent = D.kopiera_fel; });
+      } else kopiera.textContent = D.kopiera_fel;
+    });
+    var stang = o.querySelector("#diagnos-stang");
+    stang.textContent = D.stang;
+    stang.addEventListener("click", function () { o.remove(); diagnosOverlagring = null; });
+  }
+  window._pythoDiagnos = visaDiagnos;
+  var omDiagnos = document.getElementById("om-diagnos");
+  if (omDiagnos) omDiagnos.addEventListener("click", visaDiagnos);
+  if (/[?&]diagnos=1\b/.test(location.search)) setTimeout(visaDiagnos, 0);
 
   /* Återställ Pytho helt: raderar allt appen sparat i webbläsaren och
      startar om som vid första besöket. Rör bara Pythos egna nycklar —

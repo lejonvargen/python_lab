@@ -433,6 +433,7 @@ window.PYTHONLAB_SPRAK.en.om = `
     </div>
     <div class="dialog-fot">
       <span class="ai-status">Pytho runs locally in your browser</span>
+      <button class="om-diagnos" id="om-diagnos">Diagnostics</button>
       <button class="knapp kor" id="om-stang">Close</button>
     </div>
 `;
@@ -3171,3 +3172,46 @@ window.PYTHONLAB_SPRAK.en.kapitel.push(
       <div class="uppgift"><strong>Exercise:</strong> change <code>* 4</code> to <code>* 1</code> and then <code>* 20</code>. A low scale gives almost even attention, a high one makes each word look at a single other — the same kind of dial as the temperature in chapter 28. Then swap <code>E[:, :16]</code> for 4 numbers per word and see how much coarser the pattern becomes.</div>`
   }
 );
+
+/* Touch toolbar and diagnostics (2.00). */
+window.PYTHONLAB_SPRAK.en.pek = {
+  angra: "Undo", angra_tips: "Undo (Ctrl + Z)",
+  gorom: "Redo", gorom_tips: "Redo (Ctrl + Y)",
+  indrag: "Indent", indrag_tips: "Move the line or the selected lines one step right (Tab)",
+  minska: "Dedent", minska_tips: "Move the line or the selected lines one step left (Shift + Tab)",
+  kormarkerat: "Run selection", kormarkerat_tips: "Run the selection, or the whole program if nothing is selected (Ctrl + Enter)",
+  inga_filer: "This browser cannot save or open files on the device.\n\nYour code is still saved automatically in the browser, and will be here the next time you open Pytho."
+};
+window.PYTHONLAB_SPRAK.en.diagnos = {
+  rubrik: "Diagnostics",
+  ingress: "What this browser can do. Nothing is sent anywhere — take a photo of the screen or copy the report at the bottom if you want to show it to someone.",
+  ja: "yes", nej: "no", fel: "error", provar: "checking …", inte_provat: "not tried",
+  s_webblasare: "Browser and screen",
+  version: "Version", useragent: "Browser (user agent)", chromium: "Chromium version",
+  tesla: "Tesla browser", skarm: "Screen", pixeltathet: "pixel ratio", fonster: "Window",
+  mobillayout: "Phone layout", sprak: "Languages",
+  s_pek: "Touch screen and keyboard",
+  pekare: "Primary pointer", grov: "coarse (finger)", fin: "fine (mouse)", ingen: "none",
+  nagon_mus: "Any mouse or touchpad", hovra: "Can hover", pekpunkter: "Touch points",
+  pekrad_visas: "Touch toolbar shown",
+  synlig_yta: "Visible area right now",
+  tangentbord_krymper: "Page notices the keyboard",
+  falt_hjalp: "Tap the field so that the keyboard comes up. If \"Page notices the keyboard\" turns to yes, Pytho can keep the output above the keyboard. Also try Tab, Esc and Ctrl if the keyboard has them.",
+  falt_platshallare: "Tap here and type something",
+  tangenter: "Last key", specialtangenter: "special keys",
+  s_filer: "Files",
+  nedladdning: "File download (in the code)", spara_dialog: "Save dialog", oppna_dialog: "Open dialog",
+  dela: "Share menu", filer_avstangda: "Pytho has turned off the file buttons",
+  prov_nedladdning: "Try: download", prov_filvaljare: "Try: file picker", prov_helskarm: "Try: fullscreen",
+  knapp_ladda: "Try download", knapp_valj: "Try file picker", knapp_hel: "Try fullscreen",
+  ladda_skickad: "sent — did a file arrive?", valj_oppnad: "opened — pick a file or cancel",
+  s_lagring: "Storage",
+  indexeddb: "Browser database (IndexedDB)", localstorage: "localStorage",
+  bestandig: "Storage is persistent", utrymme: "Used / available",
+  s_teknik: "Technology for Python and 3D",
+  wasm: "WebAssembly", webgl: "WebGL (3D)", weblocks: "Web Locks", broadcast: "BroadcastChannel",
+  helskarm_api: "Fullscreen", python: "Python", python_klar: "loaded and ready",
+  minne: "Memory (approx.)", karnor: "CPU cores",
+  kopiera: "Copy the report", kopierad: "Copied ✓", kopiera_fel: "Could not copy",
+  stang: "Close"
+};
